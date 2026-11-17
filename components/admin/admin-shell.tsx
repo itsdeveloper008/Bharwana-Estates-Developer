@@ -15,6 +15,7 @@ import {
   Menu,
   MessageSquare,
   Mail,
+  Megaphone,
   ShieldAlert,
   Star,
   UserCog,
@@ -33,6 +34,7 @@ import {
   countPendingDealers,
   countPendingDeletions,
   countPendingSubmissions,
+  countUnseenFacebookLeads,
   countUnseenInquiries,
   countUnseenNewsletter,
   countUnseenUsers,
@@ -43,6 +45,8 @@ import {
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import { whenFirebaseUserReady } from "@/lib/firebase/when-auth-ready";
 import { subscribeDeletionRequests, type DeletionRequest } from "@/lib/firestore/deletion";
+import { subscribeFacebookLeads } from "@/lib/firestore/facebook-leads";
+import type { FacebookLead } from "@/lib/facebook-leads";
 import { subscribeNewsletterSignups, type NewsletterSignup } from "@/lib/firestore/inquiries";
 import { useMockStore } from "@/lib/mock-store-context";
 import { cn } from "@/lib/utils";
@@ -79,6 +83,13 @@ const navItems: NavItem[] = [
     icon: MessageSquare,
     module: "inquiries",
     badgeModule: "inquiries",
+  },
+  {
+    href: "/admin/facebook-leads",
+    label: "Facebook Leads",
+    icon: Megaphone,
+    module: "facebookLeads",
+    badgeModule: "facebookLeads",
   },
   { href: "/admin/newsletter", label: "Newsletter", icon: Mail, module: "newsletter", badgeModule: "newsletter" },
   { href: "/admin/team", label: "Team", icon: UsersRound, module: "team" },
@@ -129,6 +140,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   const [viewTick, setViewTick] = useState(0);
   const [newsletterSignups, setNewsletterSignups] = useState<NewsletterSignup[]>([]);
   const [deletionRequests, setDeletionRequests] = useState<DeletionRequest[]>([]);
+  const [facebookLeads, setFacebookLeads] = useState<FacebookLead[]>([]);
 
   useEffect(() => {
     if (!admin?.uid) return;
@@ -146,6 +158,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
     if (!admin?.uid || !isFirebaseConfigured()) {
       setNewsletterSignups([]);
       setDeletionRequests([]);
+      setFacebookLeads([]);
       return;
     }
     const stop = whenFirebaseUserReady(() => {
@@ -180,6 +193,20 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
         setDeletionRequests([]);
       }
 
+      if (isSuperAdmin || hasModule("facebookLeads")) {
+        unsubs.push(
+          subscribeFacebookLeads(
+            (next) => {
+              if (!active) return;
+              setFacebookLeads(next);
+            },
+            (error) => console.error("Facebook leads badge subscription failed", error),
+          ) ?? undefined,
+        );
+      } else {
+        setFacebookLeads([]);
+      }
+
       return () => {
         active = false;
         unsubs.forEach((u) => u?.());
@@ -195,6 +222,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
       return {
         submissions: 0,
         inquiries: 0,
+        facebookLeads: 0,
         users: 0,
         dealers: 0,
         newsletter: 0,
@@ -204,6 +232,10 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
     return {
       submissions: countPendingSubmissions(properties),
       inquiries: countUnseenInquiries(inquiries, getAdminModuleLastViewedAt(uid, "inquiries")),
+      facebookLeads: countUnseenFacebookLeads(
+        facebookLeads,
+        getAdminModuleLastViewedAt(uid, "facebookLeads"),
+      ),
       users: countUnseenUsers(users, getAdminModuleLastViewedAt(uid, "users")),
       dealers: countPendingDealers(developers),
       newsletter: countUnseenNewsletter(
@@ -220,6 +252,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
     developers,
     newsletterSignups,
     deletionRequests,
+    facebookLeads,
     viewTick,
   ]);
 

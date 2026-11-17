@@ -227,6 +227,12 @@ service cloud.firestore {
       allow read, update, delete: if hasPerm('inquiries') || isSuperAdmin();
     }
 
+    // Facebook / Instagram Lead Ads — written only by the webhook (Admin SDK).
+    match /facebookLeads/{id} {
+      allow create: if false;
+      allow read, update, delete: if hasPerm('facebookLeads') || isSuperAdmin();
+    }
+
     match /newsletterSignups/{id} {
       allow create: if true
         && request.resource.data.email is string

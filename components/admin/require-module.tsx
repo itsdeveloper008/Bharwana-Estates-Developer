@@ -18,6 +18,7 @@ export function moduleForAdminPath(pathname: string): AdminModule | "staff" | nu
   if (pathname.startsWith("/admin/properties")) return "properties";
   if (pathname.startsWith("/admin/developers")) return "dealers";
   if (pathname.startsWith("/admin/inquiries")) return "inquiries";
+  if (pathname.startsWith("/admin/facebook-leads")) return "facebookLeads";
   if (pathname.startsWith("/admin/newsletter")) return "newsletter";
   if (pathname.startsWith("/admin/team")) return "team";
   if (pathname.startsWith("/admin/users")) return "users";
@@ -34,6 +35,7 @@ function firstAllowedHref(hasModule: (m: AdminModule) => boolean, isSuperAdmin: 
     "featured",
     "dealers",
     "inquiries",
+    "facebookLeads",
     "newsletter",
     "team",
     "users",
@@ -44,6 +46,7 @@ function firstAllowedHref(hasModule: (m: AdminModule) => boolean, isSuperAdmin: 
     if (hasModule(m)) {
       if (m === "dealers") return "/admin/developers";
       if (m === "deletion") return "/admin/deletion-requests";
+      if (m === "facebookLeads") return "/admin/facebook-leads";
       return `/admin/${m}`;
     }
   }

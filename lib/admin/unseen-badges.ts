@@ -6,17 +6,18 @@ import type { AdminModule } from "@/lib/admin/modules";
  * Two badge styles:
  * - Queue (status): submissions, dealers, deletion — count items awaiting action;
  *   clears when the queue is processed, not when the page is opened.
- * - Unseen (timestamp): inquiries, users, newsletter — count items created after
+ * - Unseen (timestamp): inquiries, facebookLeads, users, newsletter — count items created after
  *   this admin last opened that module (localStorage baseline per admin uid).
  */
 export type AdminBadgeModule = Extract<
   AdminModule,
-  "submissions" | "inquiries" | "users" | "dealers" | "newsletter" | "deletion"
+  "submissions" | "inquiries" | "facebookLeads" | "users" | "dealers" | "newsletter" | "deletion"
 >;
 
 export const ADMIN_BADGE_MODULES: AdminBadgeModule[] = [
   "submissions",
   "inquiries",
+  "facebookLeads",
   "users",
   "dealers",
   "newsletter",
@@ -102,6 +103,14 @@ export function countUnseenInquiries(
   lastViewedAt: string | null,
 ): number {
   return inquiries.filter((item) => createdAfter(item.createdAt, lastViewedAt)).length;
+}
+
+/** Unseen: Facebook leads submitted after this admin last opened Facebook Leads. */
+export function countUnseenFacebookLeads(
+  leads: { createdAt?: string }[],
+  lastViewedAt: string | null,
+): number {
+  return leads.filter((item) => createdAfter(item.createdAt, lastViewedAt)).length;
 }
 
 /** Unseen: non-admin user profiles created after this admin last opened Users. */
