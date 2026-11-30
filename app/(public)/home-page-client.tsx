@@ -5,17 +5,10 @@ import { useState } from "react";
 import type { FeaturedSettings } from "@/lib/featured-shared";
 import type { Property, PropertyCategory } from "@/lib/types";
 
+// Server-rendered so the form paints with the hero instead of popping in after hydration.
 const HeroSearch = dynamic(
   () => import("@/components/properties/hero-search").then((mod) => mod.HeroSearch),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="mx-auto h-[22rem] w-full max-w-5xl rounded-3xl bg-ivory/20 sm:h-[16rem]"
-        aria-hidden
-      />
-    ),
-  },
+  { ssr: true },
 );
 
 const FeaturedSection = dynamic(

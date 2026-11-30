@@ -29,7 +29,7 @@ export function WhatsAppFloat() {
     <div className="pointer-events-none fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] right-[calc(1.25rem+env(safe-area-inset-right,0px))] z-[45] sm:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] sm:right-6">
       <span
         aria-hidden
-        className="absolute inset-0 animate-ping rounded-full bg-[#25D366] opacity-25"
+        className="absolute inset-0 animate-ping rounded-full [animation-iteration-count:3] bg-[#25D366] opacity-25"
       />
       <a
         href={WHATSAPP_HREF}

@@ -11,6 +11,8 @@ const nextConfig = {
   },
   experimental: {
     optimizePackageImports: ["lucide-react", "framer-motion", "@radix-ui/react-icons"],
+    // Tailwind CSS is small; inlining it removes the render-blocking stylesheet request.
+    inlineCss: true,
   },
   images: {
     // Serve Firebase Storage / static URLs as-is — no Vercel/Next image optimizer.

@@ -2,15 +2,21 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { PhoneCall } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { WhatsAppFloat } from "@/components/layout/whatsapp-float";
 import { IntentLink } from "@/components/ui/intent-link";
 import { preloadGoogleMaps } from "@/lib/map";
 import { cn, isHomePathname } from "@/lib/utils";
 
 const Navbar = dynamic(
   () => import("@/components/layout/navbar").then((mod) => mod.Navbar),
-  { ssr: false },
+  {
+    ssr: false,
+    // Keep the shell on screen while the chunk downloads so the header never blinks out.
+    loading: () => <NavbarShell overHero={isHomePathname(window.location.pathname)} />,
+  },
 );
 
 const Footer = dynamic(
@@ -18,10 +24,8 @@ const Footer = dynamic(
   { ssr: false },
 );
 
-const WhatsAppFloat = dynamic(
-  () => import("@/components/layout/whatsapp-float").then((mod) => mod.WhatsAppFloat),
-  { ssr: false },
-);
+const PHONE_DISPLAY = "+92 300 1713811";
+const PHONE_HREF = "tel:+923001713811";
 
 /** Lightweight header for first paint — no Firebase / framer-motion. */
 function NavbarShell({ overHero }: { overHero: boolean }) {
@@ -41,14 +45,16 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
           aria-label="Bharwana Estates home"
           className="flex shrink-0 items-center gap-3.5"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/logo.webp"
-            alt=""
-            width={96}
-            height={96}
-            className="h-12 w-12 object-contain md:h-[4.75rem] md:w-[4.75rem] xl:h-[5.5rem] xl:w-[5.5rem]"
-          />
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center md:h-14 md:w-14">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.webp"
+              alt=""
+              width={96}
+              height={96}
+              className="relative z-10 h-12 w-12 max-w-none object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.25)] md:h-[4.75rem] md:w-[4.75rem] xl:h-[5.5rem] xl:w-[5.5rem]"
+            />
+          </span>
           <span
             className={cn(
               "hidden font-display text-[14px] font-bold uppercase leading-none tracking-[0.32em] sm:block",
@@ -62,7 +68,7 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
         <IntentLink
           href="/login"
           className={cn(
-            "rounded-xl border px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em]",
+            "hidden rounded-xl border px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] xl:inline-flex",
             overHero
               ? "border-white/30 text-[#F5F1E8]"
               : "border-[#082B1D]/20 text-[#082B1D]",
@@ -70,6 +76,36 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
         >
           Sign In
         </IntentLink>
+        {/* Mirrors Navbar's mobile controls so the swap to the full Navbar is invisible. */}
+        <div
+          className={cn(
+            "flex items-center gap-2 sm:gap-3 xl:hidden",
+            overHero ? "text-[#F5F1E8]" : "text-[#082B1D]",
+          )}
+        >
+          <a
+            href={PHONE_HREF}
+            aria-label={`Call ${PHONE_DISPLAY}`}
+            className="inline-flex h-10 w-10 items-center justify-center"
+          >
+            <PhoneCall className="h-5 w-5" strokeWidth={1.5} />
+          </a>
+          <IntentLink
+            href="/login"
+            aria-label="Sign in"
+            className={cn(
+              "inline-flex shrink-0 items-center justify-center rounded-lg border border-[#B89545] px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] sm:px-3 sm:text-[11px] sm:tracking-[0.16em]",
+              overHero ? "bg-[#B89545]/20 text-[#F5F1E8]" : "bg-[#B89545]/10 text-[#06291C]",
+            )}
+          >
+            Sign in
+          </IntentLink>
+          <span aria-hidden className="inline-flex h-10 w-10 flex-col items-center justify-center gap-[5px]">
+            <span className="h-px w-5 bg-current" />
+            <span className="h-px w-5 bg-current" />
+            <span className="h-px w-5 bg-current" />
+          </span>
+        </div>
       </div>
     </header>
   );
@@ -80,6 +116,7 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
   const fullBleed = pathname === "/map";
   const overHero = isHomePathname(pathname);
   const [chromeReady, setChromeReady] = useState(false);
+  const [footerReady, setFooterReady] = useState(false);
 
   // Warm Maps only on map-adjacent routes — never on the homepage (hurts LCP/TBT).
   useEffect(() => {
@@ -99,7 +136,8 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  // Mount full Navbar/Footer after idle so Firebase/framer stay off the LCP path.
+  // Mount full Navbar after idle so Firebase/framer stay off the LCP path, then the
+  // below-the-fold Footer on a later idle period so the two renders don't share one long task.
   useEffect(() => {
     let cancelled = false;
     const enable = () => {
@@ -119,6 +157,26 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!chromeReady) return;
+    let cancelled = false;
+    const enable = () => {
+      if (!cancelled) setFooterReady(true);
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(enable, { timeout: 1800 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(id);
+      };
+    }
+    const timer = window.setTimeout(enable, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [chromeReady]);
+
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
       {chromeReady ? <Navbar /> : <NavbarShell overHero={overHero} />}
@@ -127,8 +185,8 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
         <div className="h-[var(--site-header-height)] shrink-0" aria-hidden />
       ) : null}
       <main className="flex-1">{children}</main>
-      {!fullBleed && chromeReady ? <Footer /> : null}
-      {chromeReady ? <WhatsAppFloat /> : null}
+      {!fullBleed && footerReady ? <Footer /> : null}
+      <WhatsAppFloat />
     </div>
   );
 }
