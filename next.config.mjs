@@ -52,6 +52,13 @@ const nextConfig = {
         source: "/api/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      {
+        // /public images keep their names when replaced, so cache for a day and refresh in the background.
+        source: "/:file*(webp|png|jpg|jpeg|svg|ico|avif)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+        ],
+      },
     ];
   },
   async rewrites() {

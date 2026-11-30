@@ -45,6 +45,8 @@ export function HomePageClient({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/hero.webp"
+          srcSet="/hero-828.webp 828w, /hero.webp 1600w"
+          sizes="100vw"
           alt="Multan residences presented by Bharwana Estates"
           fetchPriority="high"
           decoding="async"

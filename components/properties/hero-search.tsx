@@ -339,7 +339,7 @@ export function HeroSearch({
                 setPlaceLng(null);
               }}
             >
-              <SelectTrigger className="h-11 border-0 bg-transparent text-forest shadow-none focus:ring-0 data-[placeholder]:text-forest">
+              <SelectTrigger aria-label="City" className="h-11 border-0 bg-transparent text-forest shadow-none focus:ring-0 data-[placeholder]:text-forest">
                 <SelectValue placeholder="Pakistan" />
               </SelectTrigger>
               <SelectContent>
@@ -425,7 +425,7 @@ export function HeroSearch({
             onValueChange={setBeds}
             disabled={category === "PLOTS" || category === "COMMERCIAL"}
           >
-            <SelectTrigger className="h-11 bg-white text-forest disabled:opacity-50 data-[placeholder]:text-forest [&>span]:text-forest">
+            <SelectTrigger aria-label="Bedrooms" className="h-11 bg-white text-forest disabled:opacity-50 data-[placeholder]:text-forest [&>span]:text-forest">
               <SelectValue placeholder="Beds" />
             </SelectTrigger>
             <SelectContent>

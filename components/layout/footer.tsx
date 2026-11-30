@@ -5,8 +5,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { toast } from "sonner";
-import { createNewsletterSignup } from "@/lib/firestore/inquiries";
-import { isFirebaseConfigured } from "@/lib/firebase/client";
 import {
   SITE_EMAIL,
   SITE_OFFICE_ADDRESS_LINES,
@@ -159,6 +157,11 @@ export function Footer() {
     setFormError(null);
     setSubmitting(true);
     try {
+      // Loaded on submit: a static import would pull the whole Firebase SDK into every page's footer.
+      const [{ isFirebaseConfigured }, { createNewsletterSignup }] = await Promise.all([
+        import("@/lib/firebase/client"),
+        import("@/lib/firestore/inquiries"),
+      ]);
       if (!isFirebaseConfigured()) {
         throw new Error("Firebase is not configured");
       }
@@ -383,7 +386,7 @@ export function Footer() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="text-[10px] uppercase tracking-[0.16em] text-white transition-colors duration-300 hover:text-[#C2A35A]"
+                className="inline-flex min-h-6 items-center text-[10px] uppercase tracking-[0.16em] text-white transition-colors duration-300 hover:text-[#C2A35A]"
               >
                 {link.label}
               </Link>

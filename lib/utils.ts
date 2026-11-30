@@ -5,6 +5,14 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/**
+ * Vercel's ISR render of the root page reports usePathname() as "/index"
+ * (flight segments ["", "index"]), so compare through this instead of `=== "/"`.
+ */
+export function isHomePathname(pathname: string | null | undefined): boolean {
+  return pathname === "/" || pathname === "/index";
+}
+
 export function delay(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

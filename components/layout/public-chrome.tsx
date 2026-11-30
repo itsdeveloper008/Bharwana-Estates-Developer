@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import { IntentLink } from "@/components/ui/intent-link";
 import { preloadGoogleMaps } from "@/lib/map";
-import { cn } from "@/lib/utils";
+import { cn, isHomePathname } from "@/lib/utils";
 
 const Navbar = dynamic(
   () => import("@/components/layout/navbar").then((mod) => mod.Navbar),
@@ -58,7 +59,7 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
             <span className="mt-1.5 block font-medium tracking-[0.36em]">Estates</span>
           </span>
         </Link>
-        <Link
+        <IntentLink
           href="/login"
           className={cn(
             "rounded-xl border px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em]",
@@ -68,7 +69,7 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
           )}
         >
           Sign In
-        </Link>
+        </IntentLink>
       </div>
     </header>
   );
@@ -77,7 +78,7 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
 export function PublicChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const fullBleed = pathname === "/map";
-  const overHero = pathname === "/";
+  const overHero = isHomePathname(pathname);
   const [chromeReady, setChromeReady] = useState(false);
 
   // Warm Maps only on map-adjacent routes — never on the homepage (hurts LCP/TBT).

@@ -11,6 +11,7 @@ import {
   type FeaturedSettings,
   EMPTY_FEATURED,
 } from "@/lib/featured-shared";
+import { onFirstEngagement } from "@/lib/first-engagement";
 import { useMockStore } from "@/lib/mock-store-context";
 import { PROPERTY_CATEGORIES, matchesCategory } from "@/lib/property-taxonomy";
 import type { Property, PropertyCategory } from "@/lib/types";
@@ -43,11 +44,14 @@ export function FeaturedGrid({
   category,
   settings,
   initialFeatured,
+  initialIds,
 }: {
   category: PropertyCategory;
   settings: FeaturedSettings;
   /** SSR featured list for first paint / crawlers. */
   initialFeatured?: Property[];
+  /** The curated ids `initialFeatured` was resolved from; while they still match, skip the refetch. */
+  initialIds?: string[];
 }) {
   const { properties, propertiesLoading } = useMockStore();
   const [picked, setPicked] = useState<Property[]>(() => initialFeatured ?? []);
@@ -72,6 +76,12 @@ export function FeaturedGrid({
       setLoadingPicks(false);
       return;
     }
+    // The server already resolved these exact ids — no need to load Firestore for them.
+    if (initialFeatured && initialIds && initialIds.join("|") === ids.join("|")) {
+      setPicked(initialFeatured);
+      setLoadingPicks(false);
+      return;
+    }
     setLoadingPicks(true);
     void import("@/lib/firestore/featured")
       .then(({ fetchPropertiesByIds }) => fetchPropertiesByIds(ids))
@@ -89,7 +99,7 @@ export function FeaturedGrid({
     return () => {
       cancelled = true;
     };
-  }, [ids, category]);
+  }, [ids, category, initialFeatured, initialIds]);
 
   const featured = useMemo(() => {
     if (ids.length > 0) return picked;
@@ -140,16 +150,21 @@ export function FeaturedSection({
   const [settings, setSettings] = useState<FeaturedSettings>(
     () => initialSettings ?? { ...EMPTY_FEATURED },
   );
+  const [ssrSettings] = useState(initialSettings);
 
+  // Live admin edits are a nicety on top of the 5-minute ISR HTML, so Firestore waits for the visitor.
   useEffect(() => {
     let unsub: (() => void) | null | undefined;
     let cancelled = false;
-    void import("@/lib/firestore/featured").then(({ subscribeFeaturedSettings }) => {
-      if (cancelled) return;
-      unsub = subscribeFeaturedSettings(setSettings);
-    });
+    const cancelWait = onFirstEngagement(() => {
+      void import("@/lib/firestore/featured").then(({ subscribeFeaturedSettings }) => {
+        if (cancelled) return;
+        unsub = subscribeFeaturedSettings(setSettings);
+      });
+    }, 10_000);
     return () => {
       cancelled = true;
+      cancelWait();
       unsub?.();
     };
   }, []);
@@ -203,6 +218,7 @@ export function FeaturedSection({
           category={category}
           settings={settings}
           initialFeatured={initialFeaturedByCategory?.[category]}
+          initialIds={ssrSettings?.[categoryToFeaturedKey(category)]}
         />
         <div className="mt-10 flex justify-center pb-2 sm:mt-12">
           <Button asChild className="rounded-full px-8">

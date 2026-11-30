@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { PhoneCall, X } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
+import { IntentLink } from "@/components/ui/intent-link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +30,7 @@ import {
   ensureDealerAccountViewedBaseline,
   getDealerAccountLastViewedAt,
 } from "@/lib/dealer-notifications";
-import { cn } from "@/lib/utils";
+import { cn, isHomePathname } from "@/lib/utils";
 import { displayUserEmail } from "@/lib/user-display";
 import { preloadGoogleMaps } from "@/lib/map";
 import { isIndividualRole } from "@/lib/user-role";
@@ -132,7 +133,7 @@ export function Navbar() {
 
   const hasDeskUpdates = hasListingUpdates || hasDealerAccountUpdates;
 
-  const isHome = pathname === "/";
+  const isHome = isHomePathname(pathname);
   const overHero = isHome && !scrolled;
 
   useEffect(() => {
@@ -258,7 +259,7 @@ export function Navbar() {
                 overHero ? "text-[#F5F1E8]" : "text-[#06291C]",
               )}
             >
-              Bharwana
+              Bharwana{" "}
               <span
                 className={cn(
                   "mt-1.5 block font-medium tracking-[0.36em] transition-colors duration-300",
@@ -314,7 +315,7 @@ export function Navbar() {
 
           {/* Actions - pinned to the right */}
           <div className="z-10 col-start-2 hidden shrink-0 items-center justify-self-end gap-2 xl:col-start-auto xl:flex xl:gap-3">
-            <Link
+            <IntentLink
               href={listPropertyHref}
               className={cn(
                 "group relative inline-flex items-center overflow-hidden rounded-xl bg-[#B89545] px-3.5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#082B1D] 2xl:px-4 2xl:py-3.5 2xl:text-[12px] 2xl:tracking-[0.14em]",
@@ -325,7 +326,7 @@ export function Navbar() {
             >
               <span className="relative z-10 whitespace-nowrap">List your property</span>
               <span className="pointer-events-none absolute inset-0 translate-x-[-120%] bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-[120%]" />
-            </Link>
+            </IntentLink>
 
             <div
               className={cn(
@@ -337,6 +338,7 @@ export function Navbar() {
 
             <a
               href={phoneHref}
+              aria-label={`Call us ${phoneDisplay}`}
               className={cn(
                 "group flex shrink-0 items-center gap-2 transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B89545] 2xl:gap-3",
                 overHero
@@ -368,7 +370,7 @@ export function Navbar() {
             </a>
 
             {showSignIn ? (
-              <Link
+              <IntentLink
                 href="/login"
                 aria-label="Sign in"
                 className={cn(
@@ -380,7 +382,7 @@ export function Navbar() {
                 )}
               >
                 Sign in
-              </Link>
+              </IntentLink>
             ) : null}
 
             {signedIn ? (
@@ -453,7 +455,7 @@ export function Navbar() {
               <PhoneCall className="h-5 w-5" strokeWidth={1.5} />
             </a>
             {showSignIn ? (
-              <Link
+              <IntentLink
                 href="/login"
                 aria-label="Sign in"
                 className={cn(
@@ -464,7 +466,7 @@ export function Navbar() {
                 )}
               >
                 Sign in
-              </Link>
+              </IntentLink>
             ) : null}
             <button
               type="button"
@@ -583,13 +585,13 @@ export function Navbar() {
               transition={{ duration: 0.4, delay: 0.32, ease }}
               className="mx-auto w-full max-w-[1360px] space-y-5 px-5 pb-10 pt-4 sm:px-8"
             >
-              <Link
+              <IntentLink
                 href={listPropertyHref}
                 onClick={() => setOpen(false)}
                 className="flex w-full items-center justify-center rounded-xl bg-[#B89545] px-6 py-4 text-[12px] font-medium uppercase tracking-[0.16em] text-[#082B1D] transition-colors hover:bg-[#a8843c]"
               >
                 List your property
-              </Link>
+              </IntentLink>
 
               <a
                 href={phoneHref}
@@ -601,13 +603,13 @@ export function Navbar() {
               </a>
 
               {showSignIn ? (
-                <Link
+                <IntentLink
                   href="/login"
                   onClick={() => setOpen(false)}
                   className="flex w-full items-center justify-center border border-[#F5F1E8]/35 px-6 py-3.5 text-[12px] font-medium uppercase tracking-[0.16em] text-[#F5F1E8] transition-colors hover:border-[#B89545] hover:text-[#B89545]"
                 >
                   Sign in
-                </Link>
+                </IntentLink>
               ) : null}
 
               {signedIn ? (

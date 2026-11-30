@@ -1,0 +1,5 @@
+# False positives reviewed 2026-11-19: code that checks a key's PEM header, and localStorage key names.
+2495d559fc4da7c851bc5e98116c82e125ca48e4:lib/firebase/admin.ts:private-key:58
+9622f7560b9ba154c31ff1848d335cd9ab6935e4:lib/firebase/admin.ts:private-key:74
+f7c8beb3b16625a6255d070dadffbead16624197:lib/mock-store.tsx:generic-api-key:36
+lib/mock-store.tsx:generic-api-key:58

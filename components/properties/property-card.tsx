@@ -203,10 +203,9 @@ export function PropertyCard({
           <Link
             href={href}
             className={seeMoreClass}
-            aria-label={`View ${property.title}`}
             onClick={(event) => event.stopPropagation()}
           >
-            See more
+            See more<span className="sr-only"> about {property.title}</span>
           </Link>
         </div>
       ) : (
@@ -267,10 +266,9 @@ export function PropertyCard({
           <Link
             href={href}
             className={seeMoreClass}
-            aria-label={`View ${property.title}`}
             onClick={(event) => event.stopPropagation()}
           >
-            See more
+            See more<span className="sr-only"> about {property.title}</span>
           </Link>
         </div>
       )}
