@@ -1,10 +1,6 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { toast } from "sonner";
+import { FooterNewsletter } from "@/components/layout/footer-newsletter";
 import {
   SITE_EMAIL,
   SITE_OFFICE_ADDRESS_LINES,
@@ -20,6 +16,7 @@ const footerLinks = [
   { href: "/about", label: "About" },
   { href: "/faq", label: "FAQ" },
   { href: "/team", label: "Team" },
+  { href: "/contact", label: "Contact" },
   { href: "/owner/add-property", label: "List your property" },
 ];
 
@@ -112,7 +109,6 @@ function SocialIcon({ name }: { name: SocialName }) {
     </svg>
   );
 }
-const ease = [0.22, 1, 0.36, 1] as const;
 
 function FooterLink({ href, label }: { href: string; label: string }) {
   return (
@@ -131,53 +127,7 @@ function FooterLink({ href, label }: { href: string; label: string }) {
   );
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 export function Footer() {
-  const [email, setEmail] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
-
-  async function onSubscribe(event: React.FormEvent) {
-    event.preventDefault();
-    const value = email.trim();
-    setSuccessMessage(null);
-
-    if (!value) {
-      setFormError("Enter your email address.");
-      return;
-    }
-    if (!EMAIL_RE.test(value)) {
-      setFormError("Enter a valid email address.");
-      return;
-    }
-    if (submitting) return;
-
-    setFormError(null);
-    setSubmitting(true);
-    try {
-      // Loaded on submit: a static import would pull the whole Firebase SDK into every page's footer.
-      const [{ isFirebaseConfigured }, { createNewsletterSignup }] = await Promise.all([
-        import("@/lib/firebase/client"),
-        import("@/lib/firestore/inquiries"),
-      ]);
-      if (!isFirebaseConfigured()) {
-        throw new Error("Firebase is not configured");
-      }
-      await createNewsletterSignup(value);
-      setEmail("");
-      setSuccessMessage("You’re on the list for new listings.");
-      toast.success("You’re on the list for new listings.");
-    } catch (error) {
-      console.error(error);
-      setFormError("Could not save signup. Please try again.");
-      toast.error("Could not save signup. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
   return (
     <footer className="relative overflow-hidden bg-[#06291C] text-[#F4F0E6]">
       {/* Oversized crest watermark */}
@@ -193,12 +143,7 @@ export function Footer() {
       <div className="relative mx-auto max-w-[1320px] px-[7vw] pb-8 pt-28 sm:pt-36 lg:px-16">
         {/* Brand statement + newsletter */}
         <div className="grid gap-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-end lg:gap-20">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.7, ease }}
-          >
+          <div>
             <div className="flex items-center gap-3">
               <Image
                 src="/logo.webp"
@@ -217,80 +162,20 @@ export function Footer() {
             <p className="mt-6 max-w-[22rem] text-[15px] leading-[1.7] text-[#F4F0E6]/65">
               Private homes and verified residences, presented with the care they deserve.
             </p>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.35 }}
-            transition={{ duration: 0.7, delay: 0.1, ease }}
-            className="lg:pb-2"
-          >
+          <div className="lg:pb-2">
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#C2A35A]">Stay close</p>
             <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-[#F4F0E6]/65">
               Receive new property listings and selected estate updates.
             </p>
 
-            <form onSubmit={onSubscribe} className="mt-8" noValidate>
-              <label htmlFor="footer-email" className="sr-only">
-                Email address
-              </label>
-              <div className="flex items-end gap-3 border-b border-[rgba(194,163,90,0.28)] pb-1 transition-colors focus-within:border-[#C2A35A]">
-                <input
-                  id="footer-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    if (formError) setFormError(null);
-                    if (successMessage) setSuccessMessage(null);
-                  }}
-                  placeholder="Your email address"
-                  className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-[#F4F0E6] caret-[#C2A35A] outline-none placeholder:text-[15px] placeholder:text-[#F4F0E6]/45 [&:-webkit-autofill]:[-webkit-text-fill-color:#F4F0E6] [&:-webkit-autofill]:[transition:background-color_9999s_ease-in-out_0s]"
-                  autoComplete="email"
-                  aria-invalid={Boolean(formError)}
-                  aria-describedby={formError ? "footer-email-error" : successMessage ? "footer-email-success" : undefined}
-                />
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  aria-label="Subscribe to updates"
-                  className="group mb-1 flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-xl bg-[#C2A35A] text-[#06291C] transition-colors duration-300 hover:bg-[#d0b36a] disabled:opacity-60"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-[3px]"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.75"
-                    aria-hidden
-                  >
-                    <path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              </div>
-              {formError ? (
-                <p id="footer-email-error" className="mt-3 text-[13px] text-[#E8B4B4]" role="alert">
-                  {formError}
-                </p>
-              ) : successMessage ? (
-                <p id="footer-email-success" className="mt-3 text-[13px] text-[#C2A35A]" role="status">
-                  {successMessage}
-                </p>
-              ) : null}
-            </form>
-          </motion.div>
+            <FooterNewsletter />
+          </div>
         </div>
 
         {/* Navigation + contact + social */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.65, delay: 0.08, ease }}
-          className="mt-20 grid gap-12 border-t border-[rgba(194,163,90,0.2)] pt-14 sm:grid-cols-2 lg:mt-24 lg:grid-cols-4 lg:gap-10 lg:pt-16"
-        >
+        <div className="mt-20 grid gap-12 border-t border-[rgba(194,163,90,0.2)] pt-14 sm:grid-cols-2 lg:mt-24 lg:grid-cols-4 lg:gap-10 lg:pt-16">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#E8C547]">Company</p>
             <ul className="mt-5 space-y-3">
@@ -374,7 +259,7 @@ export function Footer() {
               })}
             </ul>
           </div>
-        </motion.div>
+        </div>
 
         {/* Legal bar */}
         <div className="mt-16 flex flex-col gap-5 border-t border-[rgba(194,163,90,0.2)] pt-6 sm:mt-20 sm:flex-row sm:items-center sm:justify-between">

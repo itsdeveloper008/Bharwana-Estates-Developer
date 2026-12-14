@@ -17,6 +17,12 @@ import {
 import { CITIES } from "@/lib/types";
 import { AREA_UNITS, toAreaSqft, type AreaUnitId } from "@/lib/area-units";
 import { extractYouTubeId } from "@/lib/youtube";
+import {
+  DEFAULT_PIN_MESSAGE,
+  isDefaultCityPin,
+  sectorMismatch,
+  titleSizeMismatch,
+} from "@/lib/listing-checks";
 
 /** Shared Full name: letters + spaces, max length, min 2 letters after normalize. */
 export const personNameSchema = z
@@ -147,6 +153,17 @@ export const propertyFormSchema = z
         path: ["youtubeUrl"],
         message: "Please enter a valid YouTube link.",
       });
+    }
+    const sizeIssue = titleSizeMismatch(data.title, data.areaValue, data.areaUnit, data.address);
+    if (sizeIssue) {
+      ctx.addIssue({ code: "custom", path: ["areaValue"], message: sizeIssue });
+    }
+    const sectorIssue = sectorMismatch(data.title, data.address, data.description);
+    if (sectorIssue) {
+      ctx.addIssue({ code: "custom", path: ["address"], message: sectorIssue });
+    }
+    if (isDefaultCityPin(data.latitude, data.longitude)) {
+      ctx.addIssue({ code: "custom", path: ["latitude"], message: DEFAULT_PIN_MESSAGE });
     }
     const sqft = toAreaSqft(data.areaValue, data.areaUnit);
     if (sqft > 5_000_000) {

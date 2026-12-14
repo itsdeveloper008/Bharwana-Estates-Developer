@@ -2,15 +2,47 @@
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "www.bharwanaestates.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.bharwanaestates.com"
+        }
+      ],
       "destination": "https://bharwanaestates.com/",
       "permanent": true
     },
     {
       "source": "/:path((?!\\.well-known/).*)",
-      "has": [{ "type": "host", "value": "www.bharwanaestates.com" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "www.bharwanaestates.com"
+        }
+      ],
       "destination": "https://bharwanaestates.com/:path*",
       "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "bharwana-estates-developer.vercel.app"
+        }
+      ],
+      "destination": "https://bharwanaestates.com/",
+      "statusCode": 301
+    },
+    {
+      "source": "/:path((?!api/|\\.well-known/|__/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "bharwana-estates-developer.vercel.app"
+        }
+      ],
+      "destination": "https://bharwanaestates.com/:path*",
+      "statusCode": 301
     }
   ]
 }

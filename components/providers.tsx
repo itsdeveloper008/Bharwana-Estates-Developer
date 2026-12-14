@@ -33,6 +33,7 @@ function shouldDeferProviders(pathname: string | null): boolean {
   if (pathname.startsWith("/seo-landing")) return true;
   if (
     pathname === "/about" ||
+    pathname === "/contact" ||
     pathname === "/team" ||
     pathname === "/faq" ||
     pathname === "/privacy" ||

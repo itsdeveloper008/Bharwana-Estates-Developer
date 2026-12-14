@@ -19,10 +19,14 @@ const Navbar = dynamic(
   },
 );
 
-const Footer = dynamic(
-  () => import("@/components/layout/footer").then((mod) => mod.Footer),
-  { ssr: false },
-);
+/** Same links as the full Navbar, so they are in the server HTML before it loads. */
+const SHELL_LINKS = [
+  { href: "/properties?intent=buy", label: "Properties" },
+  { href: "/map?intent=buy", label: "Map" },
+  { href: "/about", label: "About" },
+  { href: "/team", label: "Team" },
+  { href: "/contact", label: "Contact" },
+];
 
 const PHONE_DISPLAY = "+92 300 1713811";
 const PHONE_HREF = "tel:+923001713811";
@@ -39,7 +43,7 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
           : "border-b border-[#082B1D]/10 bg-[#FBFAF6] shadow-[0_8px_30px_-18px_rgba(8,43,29,0.35)]",
       )}
     >
-      <div className="relative mx-auto flex h-full max-w-[1360px] items-center justify-between gap-3 px-5 sm:px-8 xl:px-10">
+      <div className="relative mx-auto grid h-full max-w-[1360px] grid-cols-[1fr_auto] items-center gap-3 px-5 sm:px-8 xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-4 xl:px-10">
         <Link
           href="/"
           aria-label="Bharwana Estates home"
@@ -65,10 +69,24 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
             <span className="mt-1.5 block font-medium tracking-[0.36em]">Estates</span>
           </span>
         </Link>
+        <nav aria-label="Primary" className="hidden min-w-0 items-center justify-center gap-0.5 xl:flex">
+          {SHELL_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                "shrink-0 px-3 py-2.5 text-[14px] font-bold uppercase tracking-[0.14em] 2xl:px-4 2xl:text-[15px] 2xl:tracking-[0.16em]",
+                overHero ? "text-[#F5F1E8]/95" : "text-[#06291C]",
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
         <IntentLink
           href="/login"
           className={cn(
-            "hidden rounded-xl border px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] xl:inline-flex",
+            "hidden justify-self-end rounded-xl border px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-[0.12em] xl:inline-flex",
             overHero
               ? "border-white/30 text-[#F5F1E8]"
               : "border-[#082B1D]/20 text-[#082B1D]",
@@ -79,7 +97,7 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
         {/* Mirrors Navbar's mobile controls so the swap to the full Navbar is invisible. */}
         <div
           className={cn(
-            "flex items-center gap-2 sm:gap-3 xl:hidden",
+            "flex items-center justify-self-end gap-2 sm:gap-3 xl:hidden",
             overHero ? "text-[#F5F1E8]" : "text-[#082B1D]",
           )}
         >
@@ -111,12 +129,18 @@ function NavbarShell({ overHero }: { overHero: boolean }) {
   );
 }
 
-export function PublicChrome({ children }: { children: React.ReactNode }) {
+/** `footer` is rendered on the server by the layout, so its links and address are in the page HTML. */
+export function PublicChrome({
+  children,
+  footer,
+}: {
+  children: React.ReactNode;
+  footer: React.ReactNode;
+}) {
   const pathname = usePathname();
   const fullBleed = pathname === "/map";
   const overHero = isHomePathname(pathname);
   const [chromeReady, setChromeReady] = useState(false);
-  const [footerReady, setFooterReady] = useState(false);
 
   // Warm Maps only on map-adjacent routes — never on the homepage (hurts LCP/TBT).
   useEffect(() => {
@@ -136,8 +160,7 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  // Mount full Navbar after idle so Firebase/framer stay off the LCP path, then the
-  // below-the-fold Footer on a later idle period so the two renders don't share one long task.
+  // Mount full Navbar after idle so Firebase/framer stay off the LCP path.
   useEffect(() => {
     let cancelled = false;
     const enable = () => {
@@ -157,26 +180,6 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!chromeReady) return;
-    let cancelled = false;
-    const enable = () => {
-      if (!cancelled) setFooterReady(true);
-    };
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(enable, { timeout: 1800 });
-      return () => {
-        cancelled = true;
-        window.cancelIdleCallback(id);
-      };
-    }
-    const timer = window.setTimeout(enable, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [chromeReady]);
-
   return (
     <div className="flex min-h-screen flex-col bg-ivory">
       {chromeReady ? <Navbar /> : <NavbarShell overHero={overHero} />}
@@ -185,7 +188,7 @@ export function PublicChrome({ children }: { children: React.ReactNode }) {
         <div className="h-[var(--site-header-height)] shrink-0" aria-hidden />
       ) : null}
       <main className="flex-1">{children}</main>
-      {!fullBleed && footerReady ? <Footer /> : null}
+      {!fullBleed ? footer : null}
       <WhatsAppFloat />
     </div>
   );

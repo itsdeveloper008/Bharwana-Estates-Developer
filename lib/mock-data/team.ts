@@ -161,6 +161,12 @@ export const teamMembers: TeamMember[] = [
   },
 ];
 
+/**
+ * Set to true once the office confirms the real figures below; the About page hides the
+ * counters until then so visitors and Google never see unconfirmed numbers.
+ */
+export const COMPANY_STATS_CONFIRMED = false;
+
 export const companyStats: CompanyStat[] = [
   { id: "stat-listings", label: "Properties Listed", value: 120, suffix: "+" },
   { id: "stat-clients", label: "Happy Clients", value: 85, suffix: "+" },

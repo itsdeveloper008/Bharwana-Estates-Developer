@@ -3,6 +3,8 @@ const firebaseProjectId =
   process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || "bharwana-estate-developer";
 
 const nextConfig = {
+  // Do not advertise the framework in an X-Powered-By header.
+  poweredByHeader: false,
   // Keep firebase-admin and sharp out of the server bundle; load them from node_modules.
   serverExternalPackages: ["firebase-admin", "sharp"],
   // Watermark PNG is read from disk by the photo-processing route.
@@ -42,6 +44,30 @@ const nextConfig = {
     // Do not set Cross-Origin-Opener-Policy here. Chrome + Firebase Google popup
     // treat COOP as "popup closed" and sign-in fails with auth/popup-closed-by-user.
     return [
+      {
+        // Security headers for every page. The CSP only blocks framing by other sites,
+        // plugins and <base> hijacking; it leaves scripts alone so Firebase, Maps,
+        // reCAPTCHA and YouTube keep working.
+        source: "/:path*",
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; upgrade-insecure-requests",
+          },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          // www is the only subdomain and it is HTTPS-only (redirects to the apex).
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            // Features the site never uses are switched off; Web Share and clipboard stay
+            // available for the listing Share button.
+            key: "Permissions-Policy",
+            value:
+              "camera=(), microphone=(), geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=(), browsing-topics=()",
+          },
+        ],
+      },
       {
         source: "/admin/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],

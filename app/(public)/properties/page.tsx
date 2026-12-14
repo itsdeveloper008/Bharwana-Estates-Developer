@@ -39,13 +39,17 @@ export async function generateMetadata(
     String(Array.isArray(searchParams.city) ? searchParams.city[0] : searchParams.city || "")
       .toLowerCase() === "multan";
 
+  const noindex = faceted && !cityOnly;
+
   return {
     title: "Properties",
     description: "Browse published homes, plots, and commercial property on Bharwana Estates.",
-    alternates: {
-      canonical: cityOnly ? absoluteUrl("/properties-in-multan") : absoluteUrl("/properties"),
-    },
-    robots: faceted && !cityOnly ? { index: false, follow: true } : { index: true, follow: true },
+    // Filtered pages (e.g. ?city=Lahore) are "noindex, follow" with no canonical: pointing a
+    // noindexed page's canonical at /properties sends Google two conflicting signals.
+    alternates: noindex
+      ? undefined
+      : { canonical: cityOnly ? absoluteUrl("/properties-in-multan") : absoluteUrl("/properties") },
+    robots: noindex ? { index: false, follow: true } : { index: true, follow: true },
   };
 }
 

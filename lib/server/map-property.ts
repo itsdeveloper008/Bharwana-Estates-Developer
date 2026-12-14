@@ -92,9 +92,11 @@ export function mapPropertyRecord(id: string, data: Record<string, unknown>): Pr
   };
 }
 
+/** Newest of status change, edit and creation, so an edit after approval still moves the date. */
 export function propertyLastModifiedIso(data: Record<string, unknown>, fallback: string): string {
-  if (data.statusUpdatedAt) return createdAtIso(data.statusUpdatedAt);
-  if (data.updatedAt) return createdAtIso(data.updatedAt);
-  if (data.createdAt) return createdAtIso(data.createdAt);
-  return fallback;
+  const dates = [data.statusUpdatedAt, data.updatedAt, data.createdAt]
+    .filter(Boolean)
+    .map((value) => createdAtIso(value));
+  if (dates.length === 0) return fallback;
+  return dates.reduce((newest, date) => (Date.parse(date) > Date.parse(newest) ? date : newest));
 }

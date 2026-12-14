@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { preload } from "react-dom";
 import { PropertyDetailGate } from "./property-detail-gate";
 import { breadcrumbJsonLd, JsonLd, realEstateListingJsonLd } from "@/lib/seo/json-ld";
 import { parsePropertyParam, propertyPath } from "@/lib/seo/slug";
 import { absoluteUrl, DEFAULT_OG_IMAGE, SITE_NAME } from "@/lib/seo/site";
 import {
   fetchPropertyByIdAnyStatus,
+  fetchPropertySeoText,
   fetchSitemapProperties,
   isIndexableProperty,
 } from "@/lib/server/properties";
@@ -36,34 +38,34 @@ export async function generateMetadata(
   }
 
   const path = propertyPath(property);
-  const description =
-    property.description?.replace(/\s+/g, " ").trim().slice(0, 160) ||
-    `${property.title} in ${property.city} — Bharwana Estates.`;
+  // Built from size/type/sector/price, not the owner's free text (unique, ≤60 / 140–160 chars).
+  const { title, description } = await fetchPropertySeoText(property);
   const cover = propertyCoverImage(property.images);
   const indexable = isIndexableProperty(property);
 
   return {
-    title: property.title,
+    // Absolute: the "| Bharwana Estates" suffix would push most titles past 60 characters.
+    title: { absolute: title },
     description,
     alternates: { canonical: absoluteUrl(path) },
     robots: indexable
       ? { index: true, follow: true }
       : { index: false, follow: true },
     openGraph: {
-      title: property.title,
+      title,
       description,
       url: absoluteUrl(path),
       type: "article",
       images: [
         {
           url: cover ? (cover.startsWith("http") ? cover : absoluteUrl(cover)) : absoluteUrl(DEFAULT_OG_IMAGE),
-          alt: property.title,
+          alt: title,
         },
       ],
     },
     twitter: {
       card: "summary_large_image",
-      title: property.title,
+      title,
       description,
     },
   };
@@ -85,6 +87,12 @@ export default async function PropertyPage(props: { params: Promise<{ id: string
 
   const safe = toSeoSafeProperty(property);
   const indexable = isIndexableProperty(property);
+
+  // The first gallery photo is the mobile LCP element: start it from <head>.
+  const firstPhoto = property.images[0];
+  if (firstPhoto && !firstPhoto.startsWith("data:")) {
+    preload(firstPhoto, { as: "image", fetchPriority: "high" });
+  }
 
   return (
     <>

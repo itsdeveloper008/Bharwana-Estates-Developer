@@ -7,42 +7,76 @@ import {
   fetchSitemapProperties,
 } from "@/lib/server/properties";
 
-// Must be a literal for Next 16 static analysis; keep in sync with SEO_REVALIDATE_SECONDS.
-export const revalidate = 300;
+// Built on every request: the cached (ISR) copy stopped refreshing after the 30 Nov deploy and
+// kept serving a stale list. Two small Firestore reads per fetch; Google fetches it a few times a day.
+export const dynamic = "force-dynamic";
+
+/**
+ * When each static page's content last changed. Legal pages match the "Last updated" date
+ * shown on the page. Update the date here when a page's text changes.
+ */
+const STATIC_PAGES: { path: string; updated: string; priority: number }[] = [
+  { path: "/about", updated: "2026-10-13", priority: 0.6 },
+  { path: "/contact", updated: "2026-12-14", priority: 0.6 },
+  { path: "/team", updated: "2026-10-27", priority: 0.6 },
+  { path: "/faq", updated: "2026-09-04", priority: 0.6 },
+  { path: "/map", updated: "2026-11-30", priority: 0.6 },
+  { path: "/privacy", updated: "2026-08-28", priority: 0.3 },
+  { path: "/terms", updated: "2026-08-28", priority: 0.3 },
+  { path: "/cookies", updated: "2026-08-28", priority: 0.3 },
+  { path: "/disclaimer", updated: "2026-08-28", priority: 0.3 },
+  { path: "/deletion-policy", updated: "2026-09-04", priority: 0.3 },
+];
+
+const FALLBACK_DATE = "2026-11-30";
+
+function latest(dates: (string | undefined)[]): Date {
+  const times = dates.map((date) => Date.parse(date ?? "")).filter((time) => Number.isFinite(time));
+  return new Date(times.length > 0 ? Math.max(...times) : Date.parse(FALLBACK_DATE));
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-  const staticRoutes: MetadataRoute.Sitemap = [
-    "",
-    "/properties",
-    "/about",
-    "/team",
-    "/faq",
-    "/privacy",
-    "/terms",
-    "/cookies",
-    "/disclaimer",
-    "/deletion-policy",
-  ].map((path) => ({
-    url: `${SITE_ORIGIN}${path || "/"}`,
-    lastModified: now,
-    changeFrequency: path === "" || path === "/properties" ? "daily" : "monthly",
-    priority: path === "" ? 1 : path === "/properties" ? 0.9 : 0.6,
-  }));
-
+  // Only PUBLISHED listings: sold, reserved and removed ones drop out on the next fetch.
   const [published, allPublic] = await Promise.all([
     fetchSitemapProperties(),
-    fetchPublicProperties(250),
+    fetchPublicProperties(500),
   ]);
+  const modifiedById = new Map(published.map((row) => [row.id, row.lastModified]));
 
-  const landings: MetadataRoute.Sitemap = SEO_LANDINGS.filter(
-    (landing) => matchLandingProperties(allPublic, landing.filter).length > 0,
-  ).map((landing) => ({
-    url: `${SITE_ORIGIN}/${landing.slug}`,
-    lastModified: now,
-    changeFrequency: "daily",
-    priority: 0.8,
+  // Home and /properties change whenever any listing does.
+  const newestListing = latest(published.map((row) => row.lastModified));
+  const hubs: MetadataRoute.Sitemap = [
+    { url: `${SITE_ORIGIN}/`, lastModified: newestListing, changeFrequency: "daily", priority: 1 },
+    {
+      url: `${SITE_ORIGIN}/properties`,
+      lastModified: newestListing,
+      changeFrequency: "daily",
+      priority: 0.9,
+    },
+  ];
+
+  const staticRoutes: MetadataRoute.Sitemap = STATIC_PAGES.map((page) => ({
+    url: `${SITE_ORIGIN}${page.path}`,
+    lastModified: new Date(page.updated),
+    changeFrequency: "monthly",
+    priority: page.priority,
   }));
+
+  // A landing page changes when one of the listings on it does.
+  const landings: MetadataRoute.Sitemap = SEO_LANDINGS.flatMap((landing) => {
+    const matches = matchLandingProperties(allPublic, landing.filter);
+    if (matches.length === 0) return [];
+    return [
+      {
+        url: `${SITE_ORIGIN}/${landing.slug}`,
+        lastModified: latest(
+          matches.map((property) => modifiedById.get(property.id) ?? property.statusUpdatedAt ?? property.createdAt),
+        ),
+        changeFrequency: "daily" as const,
+        priority: 0.8,
+      },
+    ];
+  });
 
   const properties: MetadataRoute.Sitemap = published.map((row) => ({
     url: `${SITE_ORIGIN}${propertyPath({ id: row.id, title: row.title, city: row.city })}`,
@@ -51,5 +85,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...landings, ...properties];
+  return [...hubs, ...staticRoutes, ...landings, ...properties];
 }

@@ -1,13 +1,11 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
 import { Bath, BedDouble, Maximize2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HistoryBackButton } from "@/components/ui/history-back-button";
-import { DetailSkeleton } from "@/components/ui/skeletons";
 import { InquiryModal } from "@/components/inquiries/inquiry-modal";
 import { PropertyGallery } from "@/components/properties/property-gallery";
 import { PropertySaveButton } from "@/components/properties/property-save-button";
@@ -16,11 +14,47 @@ import { PropertyVideo } from "@/components/properties/property-video";
 import { useMockAuth } from "@/lib/mock-auth-context";
 import { formatArea, formatDate, formatPrice, formatPriceFull, listingBadge, statusLabel } from "@/lib/format";
 import { propertyHighlightDisplay } from "@/lib/property-features";
+import { cleanListingTitle } from "@/lib/seo/property-meta";
 import type { Property } from "@/lib/types";
 
 const MiniMap = dynamic(() => import("@/components/map/map-canvas").then((mod) => mod.MiniMap), { ssr: false });
 
-function PropertyDetailInner({
+/** Loads Google Maps only when the map scrolls near the screen, so it stays off the first paint. */
+function LazyMiniMap({ property }: { property: Property }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || visible) return;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setVisible(true);
+      },
+      { rootMargin: "300px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div ref={ref}>
+      {visible ? (
+        <MiniMap property={property} />
+      ) : (
+        <div className="flex h-52 items-center justify-center bg-cream/50 text-xs text-muted-foreground sm:h-64">
+          Map
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function PropertyDetail({
   property,
   hideTitle = false,
 }: {
@@ -29,16 +63,18 @@ function PropertyDetailInner({
 }) {
   const [open, setOpen] = useState(false);
   const { user, isReady } = useMockAuth();
-  const searchParams = useSearchParams();
   const ownerListing = property.listingType === "DIRECT_OWNER";
   const TitleTag = hideTitle ? "p" : "h1";
+  const title = cleanListingTitle(property.title);
 
+  // Read ?intent from the URL after mount: useSearchParams() here would drop the whole page
+  // out of the server HTML (client-only render), hiding title, price and specs from Google.
   useEffect(() => {
-    if (!isReady) return;
-    if (searchParams.get("intent") === "contact" && user) {
+    if (!isReady || !user) return;
+    if (new URLSearchParams(window.location.search).get("intent") === "contact") {
       setOpen(true);
     }
-  }, [isReady, user, searchParams]);
+  }, [isReady, user]);
 
   const specs = useMemo(() => {
     const highlighted = propertyHighlightDisplay(property).filter((item) => item.key !== "price");
@@ -74,30 +110,20 @@ function PropertyDetailInner({
       <div className="mb-6">
         <HistoryBackButton fallbackHref="/properties" label="Back" />
       </div>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] lg:gap-12">
-        <div className="min-w-0">
+      {/* Phone order: photos, then title/price/specs, then description and map. Desktop keeps the side panel. */}
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
           <PropertyGallery
             images={property.images}
-            title={property.title}
+            title={title}
             youtubeVideoId={property.youtubeVideoId}
           />
-          <div className="mt-10">
-            <p className="type-eyebrow">The residence</p>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-forest/80 sm:text-lg">
-              {property.description}
-            </p>
-          </div>
-          <PropertyVideo youtubeVideoId={property.youtubeVideoId} />
-          <div className="mt-10">
-            <p className="mb-3 type-eyebrow">Location</p>
-            <MiniMap property={property} />
-          </div>
         </div>
-        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:self-start">
+        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
           <Badge variant={ownerListing ? "owner" : "verified"} className="rounded-full uppercase">
             {listingBadge(property.listingType)}
           </Badge>
-          <TitleTag className="mt-4 font-serif text-3xl leading-tight sm:text-4xl">{property.title}</TitleTag>
+          <TitleTag className="mt-4 font-serif text-3xl leading-tight sm:text-4xl">{title}</TitleTag>
           <p className="mt-2 text-sm text-muted-foreground">
             {property.address}, {property.city}
           </p>
@@ -142,6 +168,19 @@ function PropertyDetailInner({
             </div>
           </div>
         </aside>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+          <div>
+            <p className="type-eyebrow">The residence</p>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-forest/80 sm:text-lg">
+              {property.description}
+            </p>
+          </div>
+          <PropertyVideo youtubeVideoId={property.youtubeVideoId} />
+          <div className="mt-10">
+            <p className="mb-3 type-eyebrow">Location</p>
+            <LazyMiniMap property={property} />
+          </div>
+        </div>
       </div>
 
       {/* Phone sticky actions — padded page bottom so content isn't covered */}
@@ -169,19 +208,5 @@ function PropertyDetailInner({
 
       <InquiryModal property={property} open={open} onOpenChange={setOpen} />
     </div>
-  );
-}
-
-export function PropertyDetail({
-  property,
-  hideTitle = false,
-}: {
-  property: Property;
-  hideTitle?: boolean;
-}) {
-  return (
-    <Suspense fallback={<DetailSkeleton />}>
-      <PropertyDetailInner property={property} hideTitle={hideTitle} />
-    </Suspense>
   );
 }

@@ -59,7 +59,10 @@ export default function RootLayout({
         {/* Maps: dns-prefetch only sitewide; full preconnect is map-route only (see PublicChrome). */}
         <link rel="dns-prefetch" href="https://maps.googleapis.com" />
         <link rel="dns-prefetch" href="https://maps.gstatic.com" />
-        <link rel="preconnect" href="https://www.recaptcha.net" crossOrigin="anonymous" />
+        {/* Listing photos come from Firebase Storage; connect early so the first photo paints sooner. */}
+        <link rel="preconnect" href="https://firebasestorage.googleapis.com" />
+        {/* reCAPTCHA only loads on sign-in forms: a DNS hint, not a full connection, on every page. */}
+        <link rel="dns-prefetch" href="https://www.recaptcha.net" />
         <link rel="dns-prefetch" href="https://www.gstatic.com" />
         <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
         <link rel="dns-prefetch" href="https://securetoken.googleapis.com" />

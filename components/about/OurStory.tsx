@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { StatsCounter } from "@/components/about/StatsCounter";
-import { companyStats } from "@/lib/mock-data/team";
+import { COMPANY_STATS_CONFIRMED, companyStats } from "@/lib/mock-data/team";
 
 export function OurStory() {
   return (
@@ -63,7 +63,7 @@ export function OurStory() {
         </motion.div>
       </div>
 
-      <StatsCounter stats={companyStats} />
+      {COMPANY_STATS_CONFIRMED ? <StatsCounter stats={companyStats} /> : null}
     </section>
   );
 }

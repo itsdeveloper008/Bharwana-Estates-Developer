@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Handshake, Mail, Phone, Scale, ShieldCheck, UserRound } from "lucide-react";
@@ -43,7 +42,6 @@ export function InquiryModal({
 }) {
   const { user, isReady } = useMockAuth();
   const { addInquiry, users } = useMockStore();
-  const searchParams = useSearchParams();
   const isOwnerListing = property.listingType === "DIRECT_OWNER";
   const [step, setStep] = useState<Step>("auth");
   const [channel, setChannel] = useState<InquiryChannel>("PLATFORM_ASSISTED");
@@ -105,14 +103,14 @@ export function InquiryModal({
   }, [open, isReady, user, isOwnerListing, property.id, property.title, form]);
 
   // After login return with ?intent=contact, parent opens this modal; clear intent from URL quietly.
+  // Reads window.location, not useSearchParams(): that hook would drop the property page out of the server HTML.
   useEffect(() => {
-    if (!open || searchParams.get("intent") !== "contact") return;
-    if (typeof window === "undefined") return;
+    if (!open) return;
     const url = new URL(window.location.href);
-    if (!url.searchParams.has("intent")) return;
+    if (url.searchParams.get("intent") !== "contact") return;
     url.searchParams.delete("intent");
     window.history.replaceState({}, "", `${url.pathname}${url.search}`);
-  }, [open, searchParams]);
+  }, [open]);
 
   async function logDirectContact() {
     if (!user) return;

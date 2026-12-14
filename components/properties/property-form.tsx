@@ -103,6 +103,7 @@ import {
   type User,
 } from "@/lib/types";
 import { CITY_COORDS } from "@/lib/map";
+import { DEFAULT_PIN_MESSAGE } from "@/lib/listing-checks";
 import { displayUserEmail } from "@/lib/user-display";
 import { isIndividualRole } from "@/lib/user-role";
 import { cn } from "@/lib/utils";
@@ -2370,7 +2371,9 @@ export function PropertyForm({
               />
               {(errors.latitude || errors.longitude) && (
                 <p className="text-sm text-destructive" role="alert">
-                  Pin the property on the map (search a place, select a city, or click the map).
+                  {errors.latitude?.message === DEFAULT_PIN_MESSAGE
+                    ? DEFAULT_PIN_MESSAGE
+                    : "Pin the property on the map (search a place, select a city, or click the map)."}
                 </p>
               )}
             </div>

@@ -7,9 +7,11 @@ import {
   resolveFeaturedList,
   type FeaturedSettings,
 } from "@/lib/featured-shared";
+import { unstable_cache } from "next/cache";
 import { getAdminDb, isFirebaseAdminConfigured } from "@/lib/firebase/admin";
 import { mapPropertyRecord, propertyLastModifiedIso } from "@/lib/server/map-property";
 import { matchesCategory } from "@/lib/property-taxonomy";
+import { buildPropertySeoText, type PropertySeoText } from "@/lib/seo/property-meta";
 import type { Property, PropertyCategory } from "@/lib/types";
 
 export const SEO_REVALIDATE_SECONDS = 300;
@@ -119,4 +121,23 @@ export async function fetchSitemapProperties(): Promise<SitemapPropertyRow[]> {
 
 export function isIndexableProperty(property: Property): boolean {
   return INDEXABLE_STATUSES.has(property.status);
+}
+
+/**
+ * SEO titles/descriptions for all public listings, built together so they stay unique.
+ * Cached across pages so each property page's metadata doesn't re-read the whole collection.
+ */
+const cachedPropertySeoText = unstable_cache(
+  async (): Promise<Record<string, PropertySeoText>> => {
+    const listings = await fetchPublicProperties(500);
+    return Object.fromEntries(buildPropertySeoText(listings));
+  },
+  ["property-seo-text"],
+  { revalidate: SEO_REVALIDATE_SECONDS },
+);
+
+export async function fetchPropertySeoText(property: Property): Promise<PropertySeoText> {
+  const all = await cachedPropertySeoText().catch(() => ({}) as Record<string, PropertySeoText>);
+  // Sold/removed (or brand-new) listings aren't in the cached set: build theirs on its own.
+  return all[property.id] ?? buildPropertySeoText([property]).get(property.id)!;
 }

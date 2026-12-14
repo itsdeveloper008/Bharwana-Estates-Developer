@@ -17,6 +17,15 @@ export const SITE_OFFICE_ADDRESS_LINES = [
 export const SITE_OFFICE_ADDRESS =
   "House #F698, Buch Villas Phase 2, Multan, Pakistan, 60000";
 
+/** WhatsApp number in wa.me form (no "+"); same line as the phone. */
+export const SITE_WHATSAPP_E164 = "923001713811";
+
+/**
+ * Office hours shown on /contact, e.g. [{ days: "Monday – Saturday", hours: "10:00 am – 7:00 pm" }].
+ * Left empty until the office confirms them; the Contact page hides the block while empty.
+ */
+export const SITE_OFFICE_HOURS: readonly { days: string; hours: string }[] = [];
+
 /**
  * Footer social profiles. Empty string keeps the icon disabled until a URL is set.
  */
