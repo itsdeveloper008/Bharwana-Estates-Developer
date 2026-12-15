@@ -75,8 +75,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false }, { status: 400 });
   }
 
-  const ip = clientIp(request);
   const id = statId(label);
+  // A label with no Latin letters or digits (e.g. Urdu script) has no usable id.
+  if (!id) return NextResponse.json({ ok: false }, { status: 400 });
+  const ip = clientIp(request);
   const overall = await limit("search-stat", ip, 30, 10 * 60_000);
   if (!overall.ok) return tooMany(overall.retryAfter);
   const perPlace = await limit("search-stat-place", `${ip}:${id}`, 1, 60 * 60_000);
