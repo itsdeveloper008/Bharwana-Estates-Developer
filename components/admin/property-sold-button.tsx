@@ -29,11 +29,17 @@ export function PropertySoldButton({
   property,
   size = "sm",
   className,
+  open,
+  onOpenChange,
 }: {
   property: Property;
   size?: "sm" | "default";
   className?: string;
+  /** Controlled mode: no button is rendered; the caller (e.g. a menu item) opens the dialog. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
+  const controlled = open !== undefined;
   const { admin } = useAdminAuth();
   const { updateProperty } = useMockStore();
   const [pending, setPending] = useState(false);
@@ -65,7 +71,8 @@ export function PropertySoldButton({
   }
 
   return (
-    <AlertDialog>
+    <AlertDialog {...(controlled ? { open, onOpenChange } : {})}>
+      {controlled ? null : (
       <AlertDialogTrigger asChild>
         <Button
           type="button"
@@ -85,6 +92,7 @@ export function PropertySoldButton({
           )}
         </Button>
       </AlertDialogTrigger>
+      )}
       <AlertDialogContent className="bg-ivory">
         <AlertDialogHeader>
           <AlertDialogTitle className="font-serif text-2xl">

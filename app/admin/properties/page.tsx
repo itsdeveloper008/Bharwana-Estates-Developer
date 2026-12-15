@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
 import { AdminSearchInput } from "@/components/admin/admin-search-input";
-import { ConfirmDeleteButton } from "@/components/admin/confirm-delete-button";
-import { PropertySoldButton } from "@/components/admin/property-sold-button";
+import { PropertyRowMenu } from "@/components/admin/property-row-menu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,10 +18,24 @@ import {
 import { formatPrice, statusLabel } from "@/lib/format";
 import { useMockStore } from "@/lib/mock-store-context";
 
+const PAGE_SIZE = 15;
+
+/** Page number lives in `?page=` so Back from a listing returns to the same page. */
+function readPageFromUrl(): number {
+  const value = Number(new URLSearchParams(window.location.search).get("page"));
+  return Number.isInteger(value) && value > 1 ? value : 1;
+}
+
 export default function AdminPropertiesPage() {
   const router = useRouter();
-  const { properties, users, deleteProperty } = useMockStore();
+  const { properties, users } = useMockStore();
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const tableRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setPage(readPageFromUrl());
+  }, []);
 
   const userById = useMemo(() => new Map(users.map((user) => [user.id, user])), [users]);
 
@@ -75,6 +87,23 @@ export default function AdminPropertiesPage() {
     });
   }, [properties, query, userById]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, currentPage]);
+
+  function goToPage(next: number) {
+    const clamped = Math.min(Math.max(1, next), totalPages);
+    setPage(clamped);
+    const url = new URL(window.location.href);
+    if (clamped > 1) url.searchParams.set("page", String(clamped));
+    else url.searchParams.delete("page");
+    window.history.replaceState(window.history.state, "", url);
+    tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -102,11 +131,17 @@ export default function AdminPropertiesPage() {
 
       <AdminSearchInput
         value={query}
-        onChange={setQuery}
+        onChange={(value) => {
+          setQuery(value);
+          if (currentPage !== 1) goToPage(1);
+        }}
         placeholder="Search by title, city, owner, price…"
       />
 
-      <div className="w-full max-w-full overflow-x-auto overscroll-x-contain border border-forest/10 [-webkit-overflow-scrolling:touch]">
+      <div
+        ref={tableRef}
+        className="w-full max-w-full scroll-mt-24 overflow-x-auto overscroll-x-contain border border-forest/10 [-webkit-overflow-scrolling:touch]"
+      >
         <Table>
           <TableHeader>
             <TableRow>
@@ -119,7 +154,7 @@ export default function AdminPropertiesPage() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((property) => (
+            {pageItems.map((property) => (
               <TableRow
                 key={property.id}
                 className="cursor-pointer hover:bg-forest/[0.04]"
@@ -137,18 +172,8 @@ export default function AdminPropertiesPage() {
                 </TableCell>
                 <TableCell className="text-right">{formatPrice(property.price)}</TableCell>
                 <TableCell onClick={(event) => event.stopPropagation()}>
-                  <div className="flex items-center justify-end gap-2">
-                    <PropertySoldButton property={property} className="rounded-xl" />
-                    <Button asChild variant="outline" size="sm" className="rounded-xl">
-                      <Link href={`/admin/properties/add?edit=${property.id}`}>Edit</Link>
-                    </Button>
-                    <ConfirmDeleteButton
-                      label={property.title}
-                      onConfirm={async () => {
-                        await deleteProperty(property.id);
-                        toast.success(`Deleted “${property.title}”.`);
-                      }}
-                    />
+                  <div className="flex justify-end">
+                    <PropertyRowMenu property={property} />
                   </div>
                 </TableCell>
               </TableRow>
@@ -163,6 +188,37 @@ export default function AdminPropertiesPage() {
           </TableBody>
         </Table>
       </div>
+
+      {filtered.length > PAGE_SIZE ? (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted-foreground">
+            Showing {(currentPage - 1) * PAGE_SIZE + 1}–
+            {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
+          </p>
+          <div className="flex items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              className="rounded-xl"
+              disabled={currentPage <= 1}
+              onClick={() => goToPage(currentPage - 1)}
+            >
+              Previous
+            </Button>
+            <p className="text-sm tabular-nums text-muted-foreground">
+              Page {currentPage} of {totalPages}
+            </p>
+            <Button
+              type="button"
+              className="rounded-xl"
+              disabled={currentPage >= totalPages}
+              onClick={() => goToPage(currentPage + 1)}
+            >
+              Next
+            </Button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

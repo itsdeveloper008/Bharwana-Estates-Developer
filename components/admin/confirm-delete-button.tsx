@@ -26,6 +26,8 @@ export function ConfirmDeleteButton({
   disabledHint,
   variant = "icon",
   linkText = "Delete listing entirely",
+  open,
+  onOpenChange,
 }: {
   label: string;
   description?: string;
@@ -34,12 +36,16 @@ export function ConfirmDeleteButton({
   disabledHint?: string;
   variant?: "icon" | "link";
   linkText?: string;
+  /** Controlled mode: no trigger is rendered; the caller (e.g. a menu item) opens the dialog. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
+  const controlled = open !== undefined;
   const safeLabel = (label || "this item").trim() || "this item";
   const previewLabel = truncateText(safeLabel, LABEL_PREVIEW);
   const showFullTitle = safeLabel.length > LABEL_PREVIEW;
 
-  if (disabled) {
+  if (disabled && !controlled) {
     if (variant === "link") {
       return (
         <span className="text-xs text-muted-foreground" title={disabledHint}>
@@ -63,7 +69,8 @@ export function ConfirmDeleteButton({
   }
 
   return (
-    <AlertDialog>
+    <AlertDialog {...(controlled ? { open, onOpenChange } : {})}>
+      {controlled ? null : (
       <AlertDialogTrigger asChild>
         {variant === "link" ? (
           <button
@@ -87,6 +94,7 @@ export function ConfirmDeleteButton({
           </Button>
         )}
       </AlertDialogTrigger>
+      )}
       <AlertDialogContent className="flex max-h-[min(90vh,28rem)] w-[calc(100%-2rem)] max-w-md flex-col gap-4 overflow-hidden bg-ivory sm:max-w-md">
         <AlertDialogHeader className="min-w-0 shrink space-y-2 overflow-hidden text-left">
           <AlertDialogTitle
