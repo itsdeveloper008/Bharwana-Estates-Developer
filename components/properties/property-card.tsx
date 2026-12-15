@@ -131,14 +131,16 @@ export function PropertyCard({
     </div>
   );
 
+  // `relative` anchors the hidden "about <title>" text to the link. Without it the text is placed
+  // against the map page's sticky panel and stretches the page far below the map.
   const seeMoreClass = isList
     ? cn(
-        "mt-1 inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[10px] font-medium transition",
+        "relative mt-1 inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[10px] font-medium transition",
         highlighted
           ? "bg-gold text-forest hover:bg-gold-600"
           : "bg-forest text-ivory hover:bg-[#1a4a30]",
       )
-    : "inline-flex shrink-0 items-center rounded-full bg-forest px-3.5 py-2 text-xs font-medium text-ivory transition hover:bg-[#1a4a30]";
+    : "relative inline-flex shrink-0 items-center rounded-full bg-forest px-3.5 py-2 text-xs font-medium text-ivory transition hover:bg-[#1a4a30]";
 
   const titleBlock = (
     <>
