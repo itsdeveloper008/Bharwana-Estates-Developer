@@ -131,7 +131,7 @@ function pathNeedsDevelopersInventory(pathname: string | null, isAdminSession: b
  *
  * Property loading is intentionally split (see refs below):
  * - Admin session  → full `properties` collection (all statuses)
- * - Public visitors → PUBLISHED + RESERVED only (capped), only on inventory routes
+ * - Public visitors → PUBLISHED, RESERVED and SOLD only (capped), only on inventory routes
  * - Logged-in seller → public set merged with their owned docs (any status)
  * Mixing these incorrectly will hide pending listings from owners or leak drafts to the public.
  */
@@ -338,7 +338,7 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
     };
   }, [isAdminSession, adminAuthReady, hasModule, isSuperAdmin]);
 
-  // Admin: full inventory. Public: PUBLISHED/RESERVED only (capped).
+  // Admin: full inventory. Public: PUBLISHED/RESERVED/SOLD only (capped).
   // Public marketplace starts immediately — do not wait on adminAuthReady (that delayed every visitor).
   useEffect(() => {
     if (!isFirebaseConfigured()) {

@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AdminPropertyDetailBody } from "@/components/admin/admin-property-detail";
 import { ConfirmDeleteButton } from "@/components/admin/confirm-delete-button";
+import { PropertySoldButton } from "@/components/admin/property-sold-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { HistoryBackButton } from "@/components/ui/history-back-button";
@@ -132,6 +133,7 @@ export default function AdminPropertyDetailPage() {
           <Button asChild variant="outline">
             <Link href={`/admin/properties/add?edit=${property.id}`}>Edit listing</Link>
           </Button>
+          <PropertySoldButton property={property} size="default" />
           {property.status === "PENDING_APPROVAL" ? (
             <>
               {dealerBlocksApproval ? (

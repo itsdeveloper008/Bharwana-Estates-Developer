@@ -1287,6 +1287,9 @@ export function PropertyForm({
     if (editingProperty) {
       if (isLiveEdit) {
         status = editingProperty.status;
+      } else if (isAdmin && editingProperty.status === "SOLD") {
+        // Editing a sold listing's details must not quietly put it back on sale.
+        status = "SOLD";
       } else if (isAdmin) {
         status = adminPublishStatus;
       } else {

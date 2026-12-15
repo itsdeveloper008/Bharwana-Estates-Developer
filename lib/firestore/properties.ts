@@ -30,8 +30,8 @@ import { delay, withTimeout } from "@/lib/utils";
 
 const COLLECTION = "properties";
 
-/** Statuses shown on public marketplace surfaces (Properties, Map, Featured). */
-export const PUBLIC_MARKETPLACE_STATUSES = ["PUBLISHED", "RESERVED"] as const;
+/** Statuses shown on public marketplace surfaces (Properties, Map). Sold ones carry a Sold tag. */
+export const PUBLIC_MARKETPLACE_STATUSES = ["PUBLISHED", "RESERVED", "SOLD"] as const;
 
 /**
  * Cap public inventory payload (BED-PERF-01).
@@ -394,7 +394,7 @@ export function subscribeAllProperties(
   );
 }
 
-/** Public marketplace: PUBLISHED + RESERVED only, capped for payload size. */
+/** Public marketplace: PUBLISHED, RESERVED and SOLD, capped for payload size. */
 export function subscribePublicProperties(
   onData: (properties: Property[]) => void,
   onError?: (error: Error) => void,

@@ -315,6 +315,18 @@ body {
     border-top-color: var(--map-pin-dealer-bg);
   }
 
+  /* Sold listings: red pill with "Sold" in place of the price (after owner/dealer so it wins). */
+  .map-pin--sold .map-pin__pill,
+  .map-pin--sold .map-pin__dot {
+    background: #9b1c1c;
+    color: #fff;
+    border-color: #fff;
+  }
+
+  .map-pin--sold .map-pin__tail {
+    border-top-color: #9b1c1c;
+  }
+
   .map-cluster {
     position: relative;
     border: 2px solid var(--map-pin-owner-fg);

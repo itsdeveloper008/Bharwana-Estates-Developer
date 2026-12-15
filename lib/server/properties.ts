@@ -16,7 +16,7 @@ import type { Property, PropertyCategory } from "@/lib/types";
 
 export const SEO_REVALIDATE_SECONDS = 300;
 
-const PUBLIC_STATUSES = new Set<Property["status"]>(["PUBLISHED", "RESERVED"]);
+const PUBLIC_STATUSES = new Set<Property["status"]>(["PUBLISHED", "RESERVED", "SOLD"]);
 const INDEXABLE_STATUSES = new Set<Property["status"]>(["PUBLISHED"]);
 
 export type SitemapPropertyRow = {
@@ -35,14 +35,14 @@ function adminOrNull() {
   }
 }
 
-/** Published + reserved marketplace inventory (ISR). Falls back to [] without Admin creds. */
+/** Published, reserved and sold marketplace inventory (ISR). Falls back to [] without Admin creds. */
 export async function fetchPublicProperties(limitCount = 250): Promise<Property[]> {
   const db = adminOrNull();
   if (!db) return [];
 
   const snap = await db
     .collection("properties")
-    .where("status", "in", ["PUBLISHED", "RESERVED"])
+    .where("status", "in", [...PUBLIC_STATUSES])
     .limit(limitCount)
     .get();
 

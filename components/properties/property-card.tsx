@@ -6,6 +6,7 @@ import { PropertySaveButton } from "@/components/properties/property-save-button
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatPrice, listingBadge } from "@/lib/format";
+import { isSoldProperty, soldLabel } from "@/lib/property-status";
 import { propertyHighlightDisplay } from "@/lib/property-features";
 import { propertyCardImage } from "@/lib/property-images";
 import { propertyPath } from "@/lib/seo/slug";
@@ -110,6 +111,17 @@ export function PropertyCard({
       >
         {listingBadge(property.listingType)}
       </Badge>
+      {isSoldProperty(property) ? (
+        <span
+          className={cn(
+            "pointer-events-none absolute bottom-0 left-0 z-[1] bg-[#9B1C1C]/90 text-center font-bold uppercase text-white",
+            // List thumbs keep the save heart (bottom-right) clear.
+            isList ? "right-9 py-0.5 text-[8px] tracking-[0.16em]" : "right-0 py-1.5 text-[11px] tracking-[0.24em]",
+          )}
+        >
+          {soldLabel(property)}
+        </span>
+      ) : null}
       {/* List thumbs are narrow — keep the heart off the badge (bottom-right). */}
       <PropertySaveButton
         propertyId={property.id}

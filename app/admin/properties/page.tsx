@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { AdminSearchInput } from "@/components/admin/admin-search-input";
 import { ConfirmDeleteButton } from "@/components/admin/confirm-delete-button";
+import { PropertySoldButton } from "@/components/admin/property-sold-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -42,6 +43,11 @@ export default function AdminPropertiesPage() {
       properties.filter(
         (property) => property.status === "PUBLISHED" && property.purpose === "RENT",
       ).length,
+    [properties],
+  );
+
+  const soldCount = useMemo(
+    () => properties.filter((property) => property.status === "SOLD").length,
     [properties],
   );
 
@@ -83,6 +89,7 @@ export default function AdminPropertiesPage() {
             <span className="ml-2 text-forest/60">
               ({publishedSaleCount} buy · {publishedRentCount} rent)
             </span>
+            {soldCount > 0 ? <span className="ml-2">· {soldCount} sold</span> : null}
             {properties.length !== publishedCount ? (
               <span className="ml-2">· {properties.length} total</span>
             ) : null}
@@ -131,6 +138,7 @@ export default function AdminPropertiesPage() {
                 <TableCell className="text-right">{formatPrice(property.price)}</TableCell>
                 <TableCell onClick={(event) => event.stopPropagation()}>
                   <div className="flex items-center justify-end gap-2">
+                    <PropertySoldButton property={property} className="rounded-xl" />
                     <Button asChild variant="outline" size="sm" className="rounded-xl">
                       <Link href={`/admin/properties/add?edit=${property.id}`}>Edit</Link>
                     </Button>

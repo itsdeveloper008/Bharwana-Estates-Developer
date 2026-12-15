@@ -37,6 +37,7 @@ export function PropertyPin({
   category,
   price,
   city,
+  sold,
   onClick,
   onHoverChange,
 }: {
@@ -48,6 +49,8 @@ export function PropertyPin({
   category?: PropertyCategory;
   price?: number;
   city?: string;
+  /** Shows "Sold"/"Rented" in place of the price. */
+  sold?: string;
   onClick?: (event?: MouseEvent<HTMLButtonElement>) => void;
   onHoverChange?: (hovered: boolean) => void;
 }) {
@@ -74,7 +77,7 @@ export function PropertyPin({
   const isDealer = listingType === "BUSINESS";
   const priceLabel = typeof price === "number" ? shortPrice(price) : "";
   const fullPrice = typeof price === "number" ? formatPrice(price) : "";
-  const aria = [categoryLabel(category), fullPrice, city].filter(Boolean).join(", ");
+  const aria = [categoryLabel(category), sold ?? fullPrice, city].filter(Boolean).join(", ");
 
   return (
     <button
@@ -91,13 +94,14 @@ export function PropertyPin({
         isDealer ? "map-pin--dealer" : "map-pin--owner",
         compact && "map-pin--compact",
         active && "map-pin--active",
+        sold && "map-pin--sold",
       )}
     >
       <span className="map-pin__hit">
         <span className="map-pin__dot" aria-hidden />
         <span className="map-pin__pill">
           <CategoryIcon category={category} />
-          <span className="map-pin__price">{priceLabel || "—"}</span>
+          <span className="map-pin__price">{sold ?? (priceLabel || "—")}</span>
         </span>
         <span className="map-pin__tail" aria-hidden />
       </span>

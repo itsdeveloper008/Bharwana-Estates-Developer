@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { Bath, BedDouble, Maximize2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { PropertyVideo } from "@/components/properties/property-video";
 import { useMockAuth } from "@/lib/mock-auth-context";
 import { formatArea, formatDate, formatPrice, formatPriceFull, listingBadge, statusLabel } from "@/lib/format";
 import { propertyHighlightDisplay } from "@/lib/property-features";
+import { isSoldProperty, soldLabel } from "@/lib/property-status";
 import { cleanListingTitle } from "@/lib/seo/property-meta";
 import type { Property } from "@/lib/types";
 
@@ -100,6 +102,8 @@ export function PropertyDetail({
   const tags = property.featureTags ?? [];
 
   const primaryCta = ownerListing ? "How to proceed" : "Inquire / book visit";
+  const sold = isSoldProperty(property);
+  const soldWord = soldLabel(property);
   const callHref = "tel:+923001713811";
   const whatsappHref = `https://wa.me/923001713811?text=${encodeURIComponent(
     `Hi Bharwana Estates, I'm interested in ${property.title}`,
@@ -112,17 +116,29 @@ export function PropertyDetail({
       </div>
       {/* Phone order: photos, then title/price/specs, then description and map. Desktop keeps the side panel. */}
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.8fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+        <div className="relative min-w-0 lg:col-start-1 lg:row-start-1">
           <PropertyGallery
             images={property.images}
             title={title}
             youtubeVideoId={property.youtubeVideoId}
           />
+          {sold ? (
+            <span className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-[#9B1C1C] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.24em] text-white shadow-lg sm:left-4 sm:top-4 sm:text-sm">
+              {soldWord}
+            </span>
+          ) : null}
         </div>
         <aside className="min-w-0 lg:sticky lg:top-[calc(var(--site-header-height)+1rem)] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-          <Badge variant={ownerListing ? "owner" : "verified"} className="rounded-full uppercase">
-            {listingBadge(property.listingType)}
-          </Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={ownerListing ? "owner" : "verified"} className="rounded-full uppercase">
+              {listingBadge(property.listingType)}
+            </Badge>
+            {sold ? (
+              <span className="rounded-full bg-[#9B1C1C] px-3 py-0.5 text-xs font-bold uppercase tracking-[0.18em] text-white">
+                {soldWord}
+              </span>
+            ) : null}
+          </div>
           <TitleTag className="mt-4 font-serif text-3xl leading-tight sm:text-4xl">{title}</TitleTag>
           <p className="mt-2 text-sm text-muted-foreground">
             {property.address}, {property.city}
@@ -154,9 +170,20 @@ export function PropertyDetail({
             {statusLabel(property.status)} · Listed {formatDate(property.createdAt)}
           </p>
           <div className="mt-6 flex flex-col gap-3">
-            <Button size="lg" className="w-full rounded-full" onClick={() => setOpen(true)}>
-              {primaryCta}
-            </Button>
+            {sold ? (
+              <>
+                <p className="rounded-2xl border border-[#9B1C1C]/20 bg-[#9B1C1C]/[0.06] px-4 py-3 text-sm text-[#7A1616]">
+                  This property has been {soldWord.toLowerCase()}. Browse similar homes that are still available.
+                </p>
+                <Button asChild size="lg" className="w-full rounded-full">
+                  <Link href="/properties">See available properties</Link>
+                </Button>
+              </>
+            ) : (
+              <Button size="lg" className="w-full rounded-full" onClick={() => setOpen(true)}>
+                {primaryCta}
+              </Button>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row">
               <PropertySaveButton
                 propertyId={property.id}
@@ -200,13 +227,19 @@ export function PropertyDetail({
           >
             WhatsApp
           </a>
-          <Button size="lg" className="h-11 flex-[1.35] rounded-full px-3 text-sm" onClick={() => setOpen(true)}>
-            {ownerListing ? "Proceed" : "Inquire"}
-          </Button>
+          {sold ? (
+            <Button asChild size="lg" className="h-11 flex-[1.35] rounded-full px-3 text-sm">
+              <Link href="/properties">See available</Link>
+            </Button>
+          ) : (
+            <Button size="lg" className="h-11 flex-[1.35] rounded-full px-3 text-sm" onClick={() => setOpen(true)}>
+              {ownerListing ? "Proceed" : "Inquire"}
+            </Button>
+          )}
         </div>
       </div>
 
-      <InquiryModal property={property} open={open} onOpenChange={setOpen} />
+      {sold ? null : <InquiryModal property={property} open={open} onOpenChange={setOpen} />}
     </div>
   );
 }

@@ -70,14 +70,14 @@ function distanceKm(aLat: number, aLng: number, bLat: number, bLng: number) {
   return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-const PUBLIC_STATUSES: Property["status"][] = ["PUBLISHED", "RESERVED"];
+const PUBLIC_STATUSES: Property["status"][] = ["PUBLISHED", "RESERVED", "SOLD"];
 
 export function filterProperties(
   items: Property[],
   filters: PropertyFilters = {},
   options: { includeUnlisted?: boolean } = {},
 ) {
-  return items.filter((property) => {
+  const matches = items.filter((property) => {
     if (!options.includeUnlisted && !PUBLIC_STATUSES.includes(property.status)) {
       return false;
     }
@@ -131,6 +131,11 @@ export function filterProperties(
     }
     return true;
   });
+  // Sold listings stay visible but after the ones still available.
+  return [
+    ...matches.filter((property) => property.status !== "SOLD"),
+    ...matches.filter((property) => property.status === "SOLD"),
+  ];
 }
 
 export async function getProperties(filters: PropertyFilters = {}): Promise<Property[]> {

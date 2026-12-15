@@ -10,6 +10,7 @@ import { MapPinLegendSwatch, PropertyPin } from "@/components/map/property-pin";
 import { MapPreviewCard } from "@/components/map/map-fallback";
 import { Button } from "@/components/ui/button";
 import { PlaceSearchInput, type PlaceSearchResult } from "@/components/map/place-search-input";
+import { isSoldProperty, soldLabel } from "@/lib/property-status";
 import { SearchLocationPin } from "@/components/map/search-location-pin";
 import {
   CITY_COORDS,
@@ -453,6 +454,7 @@ export function MapView({
                 category={property?.category}
                 price={property?.price}
                 city={property?.city}
+                sold={property && isSoldProperty(property) ? soldLabel(property) : undefined}
                 compact={!count && zoom < 13}
                 active={Boolean(
                   propertyId && (propertyId === hoveredId || propertyId === selectedId),
@@ -710,6 +712,7 @@ export function MiniMap({ property }: { property: Property }) {
             category={property.category}
             price={property.price}
             city={property.city}
+            sold={isSoldProperty(property) ? soldLabel(property) : undefined}
           />
         </OverlayViewF>
       </GoogleMap>

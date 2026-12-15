@@ -44,3 +44,13 @@ export function buildStatusChangePatch(
 
   return patch;
 }
+
+/** Sold (or, for rentals, let out) listings stay on the public site with a Sold/Rented tag. */
+export function isSoldProperty(property: Pick<Property, "status">): boolean {
+  return property.status === "SOLD";
+}
+
+/** "Rented" for rental listings, "Sold" for everything else. */
+export function soldLabel(property: Pick<Property, "purpose">): string {
+  return property.purpose === "RENT" ? "Rented" : "Sold";
+}

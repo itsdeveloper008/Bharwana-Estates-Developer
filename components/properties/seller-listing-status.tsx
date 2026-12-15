@@ -38,7 +38,8 @@ export function SellerListingActions({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Badge variant={statusBadgeVariant(property.status)}>{statusLabel(property.status)}</Badge>
-      {isLive ? (
+      {/* Sold listings stay on the public site (with a Sold tag), so they can still be viewed. */}
+      {isLive || property.status === "SOLD" ? (
         <Button asChild variant="outline" size="sm" className="rounded-xl">
           <Link href={`/property/${property.id}`}>View</Link>
         </Button>
