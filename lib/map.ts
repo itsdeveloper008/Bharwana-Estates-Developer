@@ -20,7 +20,8 @@ export const GOOGLE_MAPS_LOADER_OPTIONS = {
   version: "weekly",
   libraries: GOOGLE_MAPS_LIBRARIES,
   language: "en",
-  region: "US",
+  // Pakistan: Google ranks Pakistani places first and draws borders as seen from Pakistan.
+  region: "PK",
   mapIds: [] as string[],
   nonce: "",
   authReferrerPolicy: "origin" as const,
@@ -33,7 +34,8 @@ export const GOOGLE_MAPS_JS_API_LOADER_PROPS = {
   version: "weekly" as const,
   libraries: GOOGLE_MAPS_LIBRARIES,
   language: "en",
-  region: "US",
+  // Pakistan: Google ranks Pakistani places first and draws borders as seen from Pakistan.
+  region: "PK",
   preventGoogleFontsLoading: true,
 };
 

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Loader2, Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Clock, Home, Loader2, MapPin, Search, TrendingUp, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   CITY_COORDS,
@@ -14,7 +15,8 @@ import {
   pointInCityBounds,
   type CityBoundsLiteral,
 } from "@/lib/map";
-import { useMockStore } from "@/lib/mock-store-context";
+import { formatPrice } from "@/lib/format";
+import { matchScore, type SearchIndex } from "@/lib/search-index";
 import { cn } from "@/lib/utils";
 
 export type PlaceSearchResult = {
@@ -114,7 +116,67 @@ type Prediction = {
   secondary: string;
   latitude?: number;
   longitude?: number;
-  source: "local" | "google";
+  source: "local" | "google" | "listing" | "recent" | "popular";
+  /** Listing page to open when a listing suggestion is picked. */
+  path?: string;
+  /** Section heading shown above the first item of each group. */
+  group?: string;
+};
+
+const MAX_AREAS = 4;
+const MAX_LISTINGS = 4;
+const MAX_RECENT = 3;
+const MAX_POPULAR = 6;
+const RECENT_KEY = "bharwana_recent_searches";
+/** Our listings are in Multan: Pakistan-wide Google searches lean towards it. */
+const PRIMARY_CITY = "Multan";
+
+/** One fetch per page load, shared by every search box on the page. */
+let searchIndexPromise: Promise<SearchIndex> | null = null;
+
+function loadSearchIndex(): Promise<SearchIndex> {
+  searchIndexPromise ??= fetch("/api/search")
+    .then((res) => (res.ok ? (res.json() as Promise<SearchIndex>) : Promise.reject(new Error(String(res.status)))))
+    .catch(() => {
+      searchIndexPromise = null;
+      return { areas: [], listings: [], popular: [] };
+    });
+  return searchIndexPromise;
+}
+
+type RecentSearch = { label: string; secondary: string; latitude: number; longitude: number };
+
+function readRecent(): RecentSearch[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as RecentSearch[];
+    return Array.isArray(parsed) ? parsed.filter((item) => item && typeof item.label === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Remembers the pick in this browser and counts it towards "Popular searches". */
+function rememberSearch(item: RecentSearch) {
+  try {
+    const next = [item, ...readRecent().filter((r) => r.label.toLowerCase() !== item.label.toLowerCase())];
+    localStorage.setItem(RECENT_KEY, JSON.stringify(next.slice(0, 5)));
+  } catch {
+    // Private mode / storage blocked: recent searches are a convenience only.
+  }
+  void fetch("/api/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+const GROUP_ICONS: Record<Prediction["source"], typeof MapPin> = {
+  local: MapPin,
+  google: MapPin,
+  listing: Home,
+  recent: Clock,
+  popular: TrendingUp,
 };
 
 /** Page-session cache keyed by `cityScope|normalizedQuery`. */
@@ -138,6 +200,7 @@ function matchesWordPrefix(name: string, query: string): boolean {
 }
 
 function predictionDedupeKey(item: Prediction) {
+  if (item.path) return `path:${item.path}`;
   if (item.placeId) return `id:${item.placeId}`;
   return `t:${item.primary.trim().toLowerCase()}|${item.secondary.trim().toLowerCase()}`;
 }
@@ -148,9 +211,10 @@ function mergePredictions(local: Prediction[], google: Prediction[], limit = MAX
   for (const item of [...local, ...google]) {
     const key = predictionDedupeKey(item);
     if (seen.has(key)) continue;
-    // Also dedupe by primary text alone when secondary differs slightly
-    const primaryKey = `p:${item.primary.trim().toLowerCase()}`;
-    if (seen.has(primaryKey)) continue;
+    // Also dedupe places by primary text alone when secondary differs slightly
+    // (listings can share a title, so they dedupe by page only).
+    const primaryKey = item.path ? key : `p:${item.primary.trim().toLowerCase()}`;
+    if (item.path ? false : seen.has(primaryKey)) continue;
     seen.add(key);
     seen.add(primaryKey);
     out.push(item);
@@ -180,7 +244,11 @@ function mapGoogleResults(
   });
 
   if (!cityScope || cityScope === "ALL") {
-    return mapped.map(toPrediction);
+    // Pakistan-wide: places in Multan (where our listings are) come first.
+    const primary = PRIMARY_CITY.toLowerCase();
+    const inPrimary = (item: (typeof mapped)[number]) =>
+      `${item.secondary} ${item.description}`.toLowerCase().includes(primary) ? 0 : 1;
+    return [...mapped].sort((a, b) => inPrimary(a) - inPrimary(b)).map(toPrediction);
   }
 
   const cityLower = cityScope.toLowerCase();
@@ -289,7 +357,8 @@ export function PlaceSearchInput({
   const mapsLoadStartedRef = useRef(false);
   const sessionTokenRef = useRef<google.maps.places.AutocompleteSessionToken | null>(null);
 
-  const { properties } = useMockStore();
+  const router = useRouter();
+  const [searchIndex, setSearchIndex] = useState<SearchIndex | null>(null);
   const scope = !cityScope || cityScope === "ALL" ? "ALL" : cityScope;
 
   const [isLoaded, setIsLoaded] = useState(false);
@@ -306,55 +375,19 @@ export function PlaceSearchInput({
     null,
   );
 
-  const listingLocalities = useMemo(() => {
-    const byKey = new Map<string, Prediction>();
+  const inScope = useCallback(
+    (city: string | undefined) => scope === "ALL" || !city || city === scope,
+    [scope],
+  );
 
-    for (const [name, coords] of Object.entries(CITY_COORDS)) {
-      if (scope !== "ALL" && name !== scope) continue;
-      byKey.set(name.toLowerCase(), {
-        primary: name,
-        secondary: "Pakistan",
-        latitude: coords.latitude,
-        longitude: coords.longitude,
-        source: "local",
-      });
-    }
-
-    for (const property of properties) {
-      if (property.status !== "PUBLISHED" && property.status !== "RESERVED") continue;
-      const city = property.city?.trim();
-      if (!city) continue;
-      if (scope !== "ALL" && city !== scope) continue;
-
-      const cityKey = city.toLowerCase();
-      if (!byKey.has(cityKey)) {
-        const coords = CITY_COORDS[city];
-        byKey.set(cityKey, {
-          primary: city,
-          secondary: "Pakistan",
-          latitude: coords?.latitude ?? property.latitude,
-          longitude: coords?.longitude ?? property.longitude,
-          source: "local",
-        });
-      }
-
-      const address = property.address?.trim();
-      if (!address) continue;
-      const head = address.split(",")[0]?.trim() || address;
-      if (head.length < 2 || head.length > 64) continue;
-      const key = `${head.toLowerCase()}|${cityKey}`;
-      if (byKey.has(key)) continue;
-      byKey.set(key, {
-        primary: head,
-        secondary: city,
-        latitude: property.latitude,
-        longitude: property.longitude,
-        source: "local",
-      });
-    }
-
-    return Array.from(byKey.values());
-  }, [properties, scope]);
+  /** Fetches our areas, listings and popular searches the first time the box is used. */
+  const ensureSearchIndex = useCallback(() => {
+    if (searchIndex) return;
+    void loadSearchIndex().then((index) => {
+      predictionCache.clear();
+      setSearchIndex(index);
+    });
+  }, [searchIndex]);
 
   const ensureSessionToken = useCallback(() => {
     if (typeof window === "undefined" || !window.google?.maps?.places?.AutocompleteSessionToken) {
@@ -434,22 +467,104 @@ export function PlaceSearchInput({
     });
   }, []);
 
+  /** Our cities, areas and listings matching the typed words, best matches first. */
   const buildLocalPredictions = useCallback(
     (trimmed: string): Prediction[] => {
-      const cities = listingLocalities.filter(
-        (item) =>
-          Object.prototype.hasOwnProperty.call(CITY_COORDS, item.primary) &&
-          matchesWordPrefix(item.primary, trimmed),
-      );
-      const areas = listingLocalities.filter(
-        (item) =>
-          !Object.prototype.hasOwnProperty.call(CITY_COORDS, item.primary) &&
-          matchesWordPrefix(item.primary, trimmed),
-      );
-      return mergePredictions(cities, areas, MAX_RESULTS);
+      const cities: Prediction[] = Object.entries(CITY_COORDS)
+        .filter(([name]) => inScope(name) && matchScore(name, trimmed) > 0)
+        .map(([name, coords]) => ({
+          primary: name,
+          secondary: "Pakistan",
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          source: "local",
+          group: "Areas",
+        }));
+      const areas: Prediction[] = (searchIndex?.areas ?? [])
+        .filter((area) => inScope(area.city))
+        .map((area) => ({ area, score: matchScore(area.label, trimmed) }))
+        .filter((row) => row.score > 0)
+        .sort((a, b) => b.score - a.score || b.area.count - a.area.count)
+        .slice(0, MAX_AREAS)
+        .map(({ area }) => ({
+          primary: area.label,
+          secondary: `${area.count} ${area.count === 1 ? "listing" : "listings"}`,
+          latitude: area.latitude,
+          longitude: area.longitude,
+          source: "local",
+          group: "Areas",
+        }));
+      const listings: Prediction[] = (searchIndex?.listings ?? [])
+        .filter((listing) => inScope(listing.city))
+        .map((listing) => ({ listing, score: matchScore(`${listing.title} ${listing.area}`, trimmed) }))
+        .filter((row) => row.score > 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, MAX_LISTINGS)
+        .map(({ listing }) => ({
+          primary: listing.title,
+          secondary: `${formatPrice(listing.price)}${listing.purpose === "RENT" ? "/month" : ""}`,
+          latitude: listing.latitude,
+          longitude: listing.longitude,
+          path: listing.path,
+          source: "listing",
+          group: "Our listings",
+        }));
+      return mergePredictions([...cities, ...areas], listings, MAX_RESULTS);
     },
-    [listingLocalities],
+    [inScope, searchIndex],
   );
+
+  /** Shown when the box is focused and empty: this browser's recent picks, then popular places. */
+  const buildFocusSuggestions = useCallback((): Prediction[] => {
+    const recent: Prediction[] = readRecent()
+      .filter((item) => scope === "ALL" || pointInCityBounds(item.latitude, item.longitude, scope))
+      .slice(0, MAX_RECENT)
+      .map((item) => ({
+        primary: item.label,
+        secondary: item.secondary,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        source: "recent",
+        group: "Recent searches",
+      }));
+    const tracked: Prediction[] = (searchIndex?.popular ?? [])
+      .filter((item) => scope === "ALL" || pointInCityBounds(item.latitude, item.longitude, scope))
+      .map((item) => ({
+        primary: item.label,
+        secondary: item.secondary,
+        latitude: item.latitude,
+        longitude: item.longitude,
+        source: "popular",
+        group: "Popular searches",
+      }));
+    // Until enough searches are counted, fill with the areas that have the most listings.
+    const busiestAreas: Prediction[] = (searchIndex?.areas ?? [])
+      .filter((area) => inScope(area.city))
+      .map((area) => ({
+        primary: area.label,
+        secondary: `${area.count} ${area.count === 1 ? "listing" : "listings"}`,
+        latitude: area.latitude,
+        longitude: area.longitude,
+        source: "popular",
+        group: "Popular searches",
+      }));
+    const popular = mergePredictions(tracked, busiestAreas, MAX_POPULAR).filter(
+      (item) => !recent.some((r) => r.primary.toLowerCase() === item.primary.toLowerCase()),
+    );
+    return [...recent, ...popular];
+  }, [inScope, scope, searchIndex]);
+
+  const showFocusSuggestions = useCallback(() => {
+    if (query.trim()) return;
+    const items = buildFocusSuggestions();
+    setPredictions(items);
+    setHighlight(-1);
+    setEmptyMessage(null);
+    if (items.length) {
+      positionMenu();
+      setOpen(true);
+    }
+  }, [buildFocusSuggestions, positionMenu, query]);
 
   const fetchPredictions = useCallback(
     async (raw: string) => {
@@ -511,6 +626,9 @@ export function PlaceSearchInput({
       if (scopeBounds) {
         // Hard rectangle — not soft radius bias (prevents DHA Sector M → Lahore).
         request.locationRestriction = scopeBounds;
+      } else {
+        // Pakistan-wide: prefer Multan, where our listings are, without hiding other cities.
+        request.locationBias = cityBoundsLiteral(PRIMARY_CITY) ?? undefined;
       }
 
       logPlaceSearch("autocomplete.request", {
@@ -523,7 +641,10 @@ export function PlaceSearchInput({
         const rawResults = await getPlacePredictions(service, request);
         if (requestId !== requestIdRef.current) return;
 
-        const googleMapped = mapGoogleResults(rawResults, scope);
+        const googleMapped = mapGoogleResults(rawResults, scope).map((item) => ({
+          ...item,
+          group: "Places",
+        }));
         const merged = mergePredictions(locals, googleMapped, MAX_RESULTS);
         logPlaceSearch("autocomplete.response", {
           raw: rawResults.length,
@@ -559,17 +680,18 @@ export function PlaceSearchInput({
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       const trimmed = raw.trim();
       if (!trimmed) {
-        setPredictions([]);
-        setOpen(false);
         setLoadingPredictions(false);
+        const items = buildFocusSuggestions();
+        setPredictions(items);
         setEmptyMessage(null);
+        setOpen(items.length > 0);
         return;
       }
       debounceRef.current = window.setTimeout(() => {
         void fetchPredictions(raw);
       }, DEBOUNCE_MS);
     },
-    [ensureMapsLoaded, fetchPredictions],
+    [buildFocusSuggestions, ensureMapsLoaded, fetchPredictions],
   );
 
   // City scope change: clear cached suggestions (do not auto-open).
@@ -581,6 +703,16 @@ export function PlaceSearchInput({
     setOpen(false);
     setLoadingPredictions(false);
   }, [scope]);
+
+  // Index arrived while the box is in use: refresh the menu with our areas and listings.
+  useEffect(() => {
+    if (!searchIndex || justSelectedRef.current) return;
+    // Still focused: the first click usually lands before the index has loaded.
+    if (document.activeElement !== inputRef.current) return;
+    if (query.trim()) void fetchPredictions(query);
+    else showFocusSuggestions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the index loads
+  }, [searchIndex]);
 
   // After deferred Maps load, refresh Google suggestions for the current query.
   useEffect(() => {
@@ -635,17 +767,18 @@ export function PlaceSearchInput({
           lat: result.latitude,
           lng: result.longitude,
         });
-        return;
+        return false;
       }
       if (result.city && scope === "ALL") {
         onCityDetected?.(result.city);
       } else if (result.city && scope !== "ALL" && result.city !== scope) {
         // Scoped search must not switch cities silently.
         setError(`No match for that address in ${scope}`);
-        return;
+        return false;
       }
       setError(null);
       onPlaceSelected(result);
+      return true;
     },
     [onCityDetected, onPlaceSelected, scope],
   );
@@ -656,10 +789,14 @@ export function PlaceSearchInput({
       justSelectedRef.current = true;
       if (debounceRef.current) window.clearTimeout(debounceRef.current);
       requestIdRef.current += 1;
-      setQuery(prediction.primary);
-      onQueryChange?.(prediction.primary);
       closeMenu();
       setError(null);
+      if (prediction.path) {
+        router.push(prediction.path);
+        return;
+      }
+      setQuery(prediction.primary);
+      onQueryChange?.(prediction.primary);
       refreshSessionToken();
 
       if (
@@ -677,12 +814,19 @@ export function PlaceSearchInput({
           lng: prediction.longitude,
           city,
         });
-        emitPlace({
+        if (emitPlace({
           latitude: prediction.latitude,
           longitude: prediction.longitude,
           label: prediction.primary,
           city: city ?? undefined,
-        });
+        })) {
+          rememberSearch({
+            label: prediction.primary,
+            secondary: prediction.source === "local" || prediction.source === "popular" ? city ?? "" : prediction.secondary,
+            latitude: prediction.latitude,
+            longitude: prediction.longitude,
+          });
+        }
         return;
       }
 
@@ -704,20 +848,27 @@ export function PlaceSearchInput({
           setError(`No results found for “${prediction.primary}”.`);
           return;
         }
-        emitPlace({
+        if (emitPlace({
           latitude: details.lat,
           longitude: details.lng,
           label: prediction.primary,
           city: details.city ?? undefined,
           viewport: details.viewport,
-        });
+        })) {
+          rememberSearch({
+            label: prediction.primary,
+            secondary: details.city ?? prediction.secondary,
+            latitude: details.lat,
+            longitude: details.lng,
+          });
+        }
       } catch {
         setError(`No results found for “${prediction.primary}”.`);
       } finally {
         setPending(false);
       }
     },
-    [closeMenu, emitPlace, onQueryChange, refreshSessionToken, scope],
+    [closeMenu, emitPlace, onQueryChange, refreshSessionToken, router, scope],
   );
 
   const geocodeScoped = useCallback(
@@ -728,8 +879,11 @@ export function PlaceSearchInput({
         region: "pk",
         componentRestrictions: { country: "PK" },
       };
-      const scopeBounds = useCityBounds && scope !== "ALL" ? cityBoundsLiteral(scope) : null;
+      const scopeBounds = useCityBounds
+        ? cityBoundsLiteral(scope !== "ALL" ? scope : PRIMARY_CITY)
+        : null;
       if (scopeBounds) {
+        // A preference, not a limit: Pakistan-wide searches lean towards Multan.
         request.bounds = toLatLngBounds(scopeBounds);
       }
       logPlaceSearch("geocode.request", { address, scope, bounds: scopeBounds });
@@ -794,13 +948,15 @@ export function PlaceSearchInput({
           return;
         }
         logPlaceSearch("geocode.hit", { trimmed, scope, hit });
-        emitPlace({
+        if (emitPlace({
           latitude: hit.lat,
           longitude: hit.lng,
           label: trimmed,
           city: hit.city ?? undefined,
           viewport: hit.viewport,
-        });
+        })) {
+          rememberSearch({ label: trimmed, secondary: hit.city ?? "", latitude: hit.lat, longitude: hit.lng });
+        }
       } catch {
         if (scope !== "ALL") {
           setError(`No match for that address in ${scope}`);
@@ -818,7 +974,15 @@ export function PlaceSearchInput({
       void selectPrediction(predictions[highlight]!);
       return;
     }
-    // No suggestion chosen — keep typed text as a plain filter (do not auto-pick #1).
+    // No suggestion chosen: one of our own areas that matches wins over a Google guess
+    // ("Sector M" → DHA Multan Sector M, not a Sector M in another city).
+    const ownArea = query.trim()
+      ? buildLocalPredictions(query.trim()).find((item) => item.source === "local")
+      : undefined;
+    if (ownArea) {
+      void selectPrediction(ownArea);
+      return;
+    }
     void applyPlainText(query);
   }
 
@@ -864,6 +1028,11 @@ export function PlaceSearchInput({
           aria-autocomplete="list"
           onFocus={() => {
             ensureMapsLoaded();
+            ensureSearchIndex();
+            showFocusSuggestions();
+          }}
+          onClick={() => {
+            if (!open) showFocusSuggestions();
           }}
           onChange={(event) => {
             justSelectedRef.current = false;
@@ -947,38 +1116,49 @@ export function PlaceSearchInput({
               {loadingPredictions && predictions.length === 0 ? (
                 <li className="px-3 py-2.5 text-sm text-muted-foreground">Searching…</li>
               ) : null}
-              {predictions.map((item, index) => (
-                <li
-                  key={item.placeId ?? `${item.primary}-${item.secondary}-${index}`}
-                  role="option"
-                  aria-selected={highlight === index}
-                >
-                  <button
-                    type="button"
-                    ref={(el) => {
-                      itemRefs.current[index] = el;
-                    }}
-                    className={cn(
-                      "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors",
-                      highlight === index ? "bg-gold/15" : "hover:bg-forest/[0.05]",
-                    )}
-                    onMouseEnter={() => setHighlight(index)}
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                    }}
-                    onClick={() => void selectPrediction(item)}
+              {predictions.map((item, index) => {
+                const Icon = GROUP_ICONS[item.source];
+                const heading =
+                  item.group && item.group !== predictions[index - 1]?.group ? item.group : null;
+                return (
+                  <li
+                    key={item.path ?? item.placeId ?? `${item.source}-${item.primary}-${item.secondary}-${index}`}
+                    role="option"
+                    aria-selected={highlight === index}
                   >
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-forest">
-                      <HighlightMatch text={item.primary} query={query} />
-                    </span>
-                    {item.secondary ? (
-                      <span className="max-w-[45%] shrink-0 truncate text-right text-xs text-muted-foreground">
-                        {item.secondary}
-                      </span>
+                    {heading ? (
+                      <p className="px-3 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                        {heading}
+                      </p>
                     ) : null}
-                  </button>
-                </li>
-              ))}
+                    <button
+                      type="button"
+                      ref={(el) => {
+                        itemRefs.current[index] = el;
+                      }}
+                      className={cn(
+                        "flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors",
+                        highlight === index ? "bg-gold/15" : "hover:bg-forest/[0.05]",
+                      )}
+                      onMouseEnter={() => setHighlight(index)}
+                      onMouseDown={(event) => {
+                        event.preventDefault();
+                      }}
+                      onClick={() => void selectPrediction(item)}
+                    >
+                      <Icon className="h-4 w-4 shrink-0 text-forest/40" strokeWidth={1.5} />
+                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-forest">
+                        <HighlightMatch text={item.primary} query={query} />
+                      </span>
+                      {item.secondary ? (
+                        <span className="max-w-[40%] shrink-0 truncate text-right text-xs text-muted-foreground">
+                          {item.secondary}
+                        </span>
+                      ) : null}
+                    </button>
+                  </li>
+                );
+              })}
               {!loadingPredictions && emptyMessage ? (
                 <li className="px-3 py-2.5 text-sm text-muted-foreground">{emptyMessage}</li>
               ) : null}
