@@ -43,6 +43,11 @@
       ],
       "destination": "https://bharwanaestates.com/:path*",
       "statusCode": 301
+    },
+    {
+      "source": "/:path(contact-us|contactus|contact_us)",
+      "destination": "/contact",
+      "statusCode": 301
     }
   ]
 }
