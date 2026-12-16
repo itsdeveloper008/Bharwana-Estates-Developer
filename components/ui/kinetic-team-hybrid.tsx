@@ -246,11 +246,6 @@ function TeamRow({
             <h2 className="font-serif text-[2rem] font-normal tracking-tight text-[#F5F1E8]/40 transition-colors duration-300 group-hover:text-[#F5F1E8] sm:text-4xl md:text-5xl lg:text-[3.75rem] lg:leading-[1.05]">
               {data.name}
             </h2>
-            {data.department ? (
-              <p className="mt-2 hidden text-[10px] uppercase tracking-[0.22em] text-[#F5F1E8]/30 transition-colors group-hover:text-[#B9954A]/80 md:block">
-                {data.department}
-              </p>
-            ) : null}
           </div>
         </div>
 
