@@ -42,6 +42,7 @@ export function MapPicker({
       {showSearch && isLoaded ? (
         <PlaceSearchInput
           placeholder="Search address or neighborhood, then drag the pin"
+          showListings={false}
           onPlaceSelected={(result) => {
             setCenter({ lat: result.latitude, lng: result.longitude });
             setZoom(PLACE_SEARCH_ZOOM);

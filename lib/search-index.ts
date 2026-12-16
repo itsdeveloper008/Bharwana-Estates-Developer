@@ -74,11 +74,38 @@ export function listingAreaLabel(property: Pick<Property, "address" | "title" | 
   return head.length >= 3 && head.length <= 40 ? head : city;
 }
 
-/** City-centre pins are placeholders, not real locations: leave them out of area centres. */
+/**
+ * City-centre pins are placeholders, not real locations: leave them out of area centres.
+ * ~1 km around the centre, since a pin nudged slightly off the default is still unplaced.
+ */
 function isPlaceholderPin(latitude: number, longitude: number): boolean {
   return Object.values(CITY_COORDS).some(
-    (c) => Math.abs(c.latitude - latitude) < 0.0005 && Math.abs(c.longitude - longitude) < 0.0005,
+    (c) => Math.abs(c.latitude - latitude) < 0.01 && Math.abs(c.longitude - longitude) < 0.01,
   );
+}
+
+/** A sector further than this from its sibling sectors' centre has misplaced pins. */
+const SECTOR_OUTLIER_KM = 8;
+
+/** "DHA Multan Sector H" → "dha multan"; null for labels that are not a sector/block/phase. */
+function parentAreaKey(label: string): string | null {
+  const match = /^(.+?)\s+(?:sector|block|phase)\s+\S+$/i.exec(label.trim());
+  return match ? match[1]!.toLowerCase() : null;
+}
+
+function centroid(pins: [number, number][]): [number, number] {
+  return [
+    pins.reduce((sum, pin) => sum + pin[0], 0) / pins.length,
+    pins.reduce((sum, pin) => sum + pin[1], 0) / pins.length,
+  ];
+}
+
+function distanceKm(a: [number, number], b: [number, number]): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(b[0] - a[0]);
+  const dLng = toRad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a[0])) * Math.cos(toRad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
 export function buildSearchIndex(
@@ -116,16 +143,31 @@ export function buildSearchIndex(
     });
   }
 
+  // Sibling sectors of the same scheme ("DHA Multan Sector …") locate each other's parent area.
+  const siblings = new Map<string, { label: string; pins: [number, number][] }[]>();
+  for (const group of groups.values()) {
+    const parent = parentAreaKey(group.label);
+    if (!parent || group.pins.length === 0) continue;
+    siblings.set(parent, [...(siblings.get(parent) ?? []), { label: group.label, pins: group.pins }]);
+  }
+  /** Centre of the other sectors in the same scheme, or null when fewer than two have real pins. */
+  function parentCentre(label: string): [number, number] | null {
+    const parent = parentAreaKey(label);
+    const others = parent ? (siblings.get(parent) ?? []).filter((item) => item.label !== label) : [];
+    if (others.length < 2) return null;
+    return centroid(others.map((item) => centroid(item.pins)));
+  }
+
   const areas: SearchArea[] = [];
   for (const group of groups.values()) {
     const center = CITY_COORDS[group.city];
+    const own = group.pins.length > 0 ? centroid(group.pins) : null;
+    const parent = parentCentre(group.label);
+    // No real pins, or pins far from every sibling sector: fall back to the scheme's centre.
     const [lat, lng] =
-      group.pins.length > 0
-        ? [
-            group.pins.reduce((sum, pin) => sum + pin[0], 0) / group.pins.length,
-            group.pins.reduce((sum, pin) => sum + pin[1], 0) / group.pins.length,
-          ]
-        : [center?.latitude ?? NaN, center?.longitude ?? NaN];
+      own && !(parent && distanceKm(own, parent) > SECTOR_OUTLIER_KM)
+        ? own
+        : (parent ?? own ?? [center?.latitude ?? NaN, center?.longitude ?? NaN]);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
     areas.push({ label: group.label, city: group.city, latitude: lat, longitude: lng, count: group.count });
   }

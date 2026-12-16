@@ -331,6 +331,7 @@ export function PlaceSearchInput({
   defaultValue = "",
   hideLeadingIcon = false,
   hideActions = false,
+  showListings = true,
 }: {
   onPlaceSelected: (result: PlaceSearchResult) => void;
   onQueryChange?: (query: string) => void;
@@ -345,6 +346,8 @@ export function PlaceSearchInput({
   defaultValue?: string;
   hideLeadingIcon?: boolean;
   hideActions?: boolean;
+  /** False where opening a listing page would lose work, e.g. the pin map in the listing form. */
+  showListings?: boolean;
 }) {
   const listId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -494,7 +497,7 @@ export function PlaceSearchInput({
           source: "local",
           group: "Areas",
         }));
-      const listings: Prediction[] = (searchIndex?.listings ?? [])
+      const listings: Prediction[] = (showListings ? (searchIndex?.listings ?? []) : [])
         .filter((listing) => inScope(listing.city))
         .map((listing) => ({ listing, score: matchScore(`${listing.title} ${listing.area}`, trimmed) }))
         .filter((row) => row.score > 0)
@@ -511,7 +514,7 @@ export function PlaceSearchInput({
         }));
       return mergePredictions([...cities, ...areas], listings, MAX_RESULTS);
     },
-    [inScope, searchIndex],
+    [inScope, searchIndex, showListings],
   );
 
   /** Shown when the box is focused and empty: this browser's recent picks, then popular places. */
