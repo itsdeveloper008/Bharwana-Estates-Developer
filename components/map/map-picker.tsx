@@ -50,7 +50,7 @@ export function MapPicker({
         />
       ) : null}
       <div className="overflow-hidden rounded-2xl bg-white shadow-[0_18px_48px_-26px_rgba(15,46,29,0.32)] ring-1 ring-[#EDE6D8]/70">
-        <div className="h-72">
+        <div className="h-[380px] sm:h-[460px]">
           {!hasGoogleMapsKey() || !isLoaded ? (
             <div className="flex h-full items-center justify-center gap-2 bg-cream/50 text-sm text-muted-foreground">
               <MapPin className="h-4 w-4 text-gold" />
