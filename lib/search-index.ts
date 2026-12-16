@@ -3,7 +3,7 @@
  * "Buch Villas Manik Block") and the listings themselves. Shared by the search API route
  * (server) and the search box (client matching).
  */
-import { CITY_COORDS } from "@/lib/map";
+import { CITY_COORDS, pointInCityBounds } from "@/lib/map";
 import type { Property } from "@/lib/types";
 
 export type SearchArea = {
@@ -86,6 +86,8 @@ function isPlaceholderPin(latitude: number, longitude: number): boolean {
 
 /** A sector further than this from its sibling sectors' centre has misplaced pins. */
 const SECTOR_OUTLIER_KM = 8;
+/** Within one area, a pin further than this from the others is a misplaced listing. */
+const PIN_OUTLIER_KM = 3;
 
 /** "DHA Multan Sector H" → "dha multan"; null for labels that are not a sector/block/phase. */
 function parentAreaKey(label: string): string | null {
@@ -93,11 +95,15 @@ function parentAreaKey(label: string): string | null {
   return match ? match[1]!.toLowerCase() : null;
 }
 
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/** Median point: one badly placed listing cannot drag an area's centre away like a mean would. */
 function centroid(pins: [number, number][]): [number, number] {
-  return [
-    pins.reduce((sum, pin) => sum + pin[0], 0) / pins.length,
-    pins.reduce((sum, pin) => sum + pin[1], 0) / pins.length,
-  ];
+  return [median(pins.map((pin) => pin[0])), median(pins.map((pin) => pin[1]))];
 }
 
 function distanceKm(a: [number, number], b: [number, number]): number {
@@ -125,7 +131,8 @@ export function buildSearchIndex(
     if (
       Number.isFinite(property.latitude) &&
       Number.isFinite(property.longitude) &&
-      !isPlaceholderPin(property.latitude, property.longitude)
+      !isPlaceholderPin(property.latitude, property.longitude) &&
+      pointInCityBounds(property.latitude, property.longitude, city)
     ) {
       group.pins.push([property.latitude, property.longitude]);
     }
@@ -141,6 +148,14 @@ export function buildSearchIndex(
       longitude: property.longitude,
       path: pathFor(property),
     });
+  }
+
+  // With three or more pins, drop the ones far from the rest (copied or mis-clicked pins).
+  for (const group of groups.values()) {
+    if (group.pins.length < 3) continue;
+    const middle = centroid(group.pins);
+    const kept = group.pins.filter((pin) => distanceKm(pin, middle) <= PIN_OUTLIER_KM);
+    if (kept.length > 0) group.pins = kept;
   }
 
   // Sibling sectors of the same scheme ("DHA Multan Sector …") locate each other's parent area.
