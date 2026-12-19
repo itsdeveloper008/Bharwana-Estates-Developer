@@ -1,18 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SEO_LANDINGS } from "@/content/seo-landings";
 
 /** Pretty SEO landing URLs → internal `/seo-landing/[slug]` (keeps `/about` etc. untouched). */
-const SEO_LANDING_SLUGS = new Set([
-  "properties-in-multan",
-  "houses-for-sale-in-multan",
-  "plots-for-sale-in-multan",
-  "commercial-property-in-multan",
-  "houses-for-rent-in-multan",
-  "dha-multan",
-  "buch-villas-multan",
-  "bosan-road-multan",
-  "gulgasht-multan",
-  "cantt-multan",
-]);
+const SEO_LANDING_SLUGS = new Set(SEO_LANDINGS.map((landing) => landing.slug));
 
 export function proxy(request: NextRequest) {
   const slug = request.nextUrl.pathname.replace(/^\//, "");
@@ -23,16 +13,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: [
-    "/properties-in-multan",
-    "/houses-for-sale-in-multan",
-    "/plots-for-sale-in-multan",
-    "/commercial-property-in-multan",
-    "/houses-for-rent-in-multan",
-    "/dha-multan",
-    "/buch-villas-multan",
-    "/bosan-road-multan",
-    "/gulgasht-multan",
-    "/cantt-multan",
-  ],
+  // Every landing slug mentions Multan; the set above decides which of these are real pages.
+  matcher: ["/:slug([a-z0-9-]*multan[a-z0-9-]*)"],
 };

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { SEO_LANDINGS, matchLandingProperties } from "@/content/seo-landings";
+import { SEO_LANDINGS, landingHasEnough, matchLandingProperties } from "@/content/seo-landings";
 import { propertyPath } from "@/lib/seo/slug";
 import { SITE_ORIGIN } from "@/lib/seo/site";
 import {
@@ -65,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // A landing page changes when one of the listings on it does.
   const landings: MetadataRoute.Sitemap = SEO_LANDINGS.flatMap((landing) => {
     const matches = matchLandingProperties(allPublic, landing.filter);
-    if (matches.length === 0) return [];
+    if (!landingHasEnough(landing, matches)) return [];
     return [
       {
         url: `${SITE_ORIGIN}/${landing.slug}`,
