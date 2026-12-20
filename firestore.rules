@@ -256,11 +256,15 @@ service cloud.firestore {
 
     // —— Dealers ——
     match /developers/{id} {
-      allow read: if true;
+      // Registration numbers, rejection reasons and commission are private: admins + the dealer only.
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.dealerUserId == request.auth.uid);
+      // Self-registered dealers always start in review; only admins approve.
       allow create: if hasPerm('dealers') || isSuperAdmin()
         || (
           isSignedIn()
           && request.resource.data.dealerUserId == request.auth.uid
+          && request.resource.data.status == 'PENDING_REVIEW'
         );
       allow update: if hasPerm('dealers') || canPurgeData() || isSuperAdmin()
         || (
@@ -273,9 +277,14 @@ service cloud.firestore {
         )
         || (
           // Own profile resubmit — not commissionRate (handled above).
+          // Status may only go back to review, never to ACTIVE.
           isSignedIn()
           && resource.data.dealerUserId == request.auth.uid
           && request.resource.data.dealerUserId == resource.data.dealerUserId
+          && (
+            request.resource.data.status == resource.data.status
+            || request.resource.data.status == 'PENDING_REVIEW'
+          )
           && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly([
                 'companyName',

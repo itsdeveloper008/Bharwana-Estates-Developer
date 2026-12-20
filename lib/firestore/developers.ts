@@ -107,15 +107,19 @@ function toPayload(developer: Developer): Record<string, unknown> {
   return payload;
 }
 
+/** All dealers for admins; pass `dealerUserId` for a dealer's own record (rules allow only that). */
 export function subscribeDevelopers(
   onData: (developers: Developer[]) => void,
   onError?: (error: Error) => void,
+  dealerUserId?: string,
 ): Unsubscribe | null {
   const db = getDb();
   if (!db) return null;
 
   return onSnapshot(
-    collection(db, COLLECTION),
+    dealerUserId
+      ? query(collection(db, COLLECTION), where("dealerUserId", "==", dealerUserId))
+      : collection(db, COLLECTION),
     (snap) => {
       onData(snap.docs.map((item) => mapDeveloper(item.id, item.data())));
     },

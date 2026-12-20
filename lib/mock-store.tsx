@@ -502,7 +502,7 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
   }, [isAdminSession, marketplaceUserId, rebuildProperties]);
 
   useEffect(() => {
-    if (!isFirebaseConfigured() || !needsDevelopers) {
+    if (!isFirebaseConfigured() || !needsDevelopers || (!isAdminSession && !marketplaceUserId)) {
       setUsingFirestoreDevelopers(false);
       return;
     }
@@ -517,10 +517,12 @@ export function MockStoreProvider({ children }: { children: ReactNode }) {
         setUsingFirestoreDevelopers(false);
         toast.error("Could not load dealers from Firestore.");
       },
+      // Non-admins may only read their own dealer record.
+      isAdminSession ? undefined : (marketplaceUserId ?? undefined),
     );
 
     return () => unsub?.();
-  }, [needsDevelopers]);
+  }, [needsDevelopers, isAdminSession, marketplaceUserId]);
 
   useEffect(() => {
     if (!isFirebaseConfigured() || !adminAuthReady || !isAdminSession) {

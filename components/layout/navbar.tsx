@@ -319,14 +319,13 @@ export function Navbar() {
             <IntentLink
               href={listPropertyHref}
               className={cn(
-                "group relative inline-flex items-center overflow-hidden rounded-xl bg-[#B89545] px-3.5 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-[#082B1D] 2xl:px-4 2xl:py-3.5 2xl:text-[12px] 2xl:tracking-[0.14em]",
-                "shadow-[0_10px_24px_-12px_rgba(184,149,69,0.85)] transition-[transform,background-color,box-shadow] duration-300",
-                "hover:-translate-y-px hover:bg-[#c4a455] hover:shadow-[0_14px_28px_-12px_rgba(184,149,69,0.95)]",
-                "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#082B1D]",
+                "group inline-flex shrink-0 items-center rounded-full bg-ivory p-1 shadow-lift ring-1 ring-forest/10 transition-transform duration-200 hover:-translate-y-px",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B89545]",
               )}
             >
-              <span className="relative z-10 whitespace-nowrap">List your property</span>
-              <span className="pointer-events-none absolute inset-0 translate-x-[-120%] bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-700 group-hover:translate-x-[120%]" />
+              <span className="whitespace-nowrap rounded-full bg-forest px-4 py-2.5 text-sm font-medium text-ivory shadow-[0_8px_20px_-10px_rgba(15,46,29,0.45)] transition-colors duration-200 group-hover:bg-[#103A2A]">
+                List your property
+              </span>
             </IntentLink>
 
             <div
@@ -375,11 +374,9 @@ export function Navbar() {
                 href="/login"
                 aria-label="Sign in"
                 className={cn(
-                  "inline-flex shrink-0 items-center justify-center rounded-xl border px-3.5 py-3 text-[10px] font-semibold uppercase tracking-[0.14em] transition-all duration-300 2xl:px-4 2xl:text-[11px] 2xl:tracking-[0.16em]",
-                  "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B89545]",
-                  overHero
-                    ? "border-[#B89545] bg-[#B89545]/20 text-[#F5F1E8] hover:bg-[#B89545]/30"
-                    : "border-[#B89545] bg-[#B89545]/10 text-[#06291C] hover:bg-[#B89545]/20",
+                  "inline-flex shrink-0 items-center justify-center rounded-full bg-ivory px-5 py-3.5 text-sm font-medium text-forest/80 shadow-lift ring-1 ring-forest/10 transition-colors duration-200",
+                  "hover:bg-[#F1EEE4] hover:text-forest",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B89545]",
                 )}
               >
                 Sign in
@@ -393,11 +390,9 @@ export function Navbar() {
                     type="button"
                     aria-label="Account menu"
                     className={cn(
-                      "relative flex h-11 w-11 items-center justify-center rounded-full border text-[12px] font-bold tracking-[0.1em] transition-all duration-300",
-                      "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#B89545]",
-                      overHero
-                        ? "border-[#B89545]/80 bg-[#082B1D]/60 text-[#B89545] hover:border-[#B89545] hover:shadow-[0_0_0_3px_rgba(184,149,69,0.2)]"
-                        : "border-[#B89545] bg-[#082B1D] text-[#B89545] hover:bg-[#103A2A] hover:shadow-[0_0_0_3px_rgba(184,149,69,0.18)]",
+                      "relative flex h-12 w-12 items-center justify-center rounded-full bg-ivory text-sm font-medium tracking-[0.06em] text-forest/80 shadow-lift ring-1 ring-forest/10 transition-colors duration-200",
+                      "hover:bg-[#F1EEE4] hover:text-forest",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B89545]",
                     )}
                   >
                     {initials}
@@ -460,10 +455,8 @@ export function Navbar() {
                 href="/login"
                 aria-label="Sign in"
                 className={cn(
-                  "inline-flex shrink-0 items-center justify-center rounded-lg border px-2.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] transition-all duration-300 sm:px-3 sm:text-[11px] sm:tracking-[0.16em]",
-                  overHero
-                    ? "border-[#B89545] bg-[#B89545]/20 text-[#F5F1E8] hover:bg-[#B89545]/30"
-                    : "border-[#B89545] bg-[#B89545]/10 text-[#06291C] hover:bg-[#B89545]/20",
+                  "inline-flex shrink-0 items-center justify-center rounded-full bg-ivory px-4 py-2 text-[13px] font-medium text-forest/80 shadow-lift ring-1 ring-forest/10 transition-colors duration-200 sm:px-5 sm:py-2.5 sm:text-sm",
+                  "hover:bg-[#F1EEE4] hover:text-forest",
                 )}
               >
                 Sign in
