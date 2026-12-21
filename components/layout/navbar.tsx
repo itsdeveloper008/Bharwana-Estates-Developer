@@ -319,13 +319,12 @@ export function Navbar() {
             <IntentLink
               href={listPropertyHref}
               className={cn(
-                "group inline-flex shrink-0 items-center rounded-full bg-ivory p-1 shadow-lift ring-1 ring-forest/10 transition-transform duration-200 hover:-translate-y-px",
+                "inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-ivory px-5 py-3.5 text-sm font-semibold text-forest shadow-lift ring-1 ring-forest/10 transition-[transform,background-color] duration-200",
+                "hover:-translate-y-px hover:bg-[#F1EEE4]",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B89545]",
               )}
             >
-              <span className="whitespace-nowrap rounded-full bg-forest px-4 py-2.5 text-sm font-medium text-ivory shadow-[0_8px_20px_-10px_rgba(15,46,29,0.45)] transition-colors duration-200 group-hover:bg-[#103A2A]">
-                List your property
-              </span>
+              List your property
             </IntentLink>
 
             <div
