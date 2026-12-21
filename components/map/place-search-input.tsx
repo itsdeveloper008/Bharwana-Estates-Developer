@@ -289,6 +289,15 @@ function getPlacePredictions(
   });
 }
 
+/** "30.2837, 71.5266" as copied from Google Maps → coordinates; anything else → null. */
+function parseLatLng(text: string): { lat: number; lng: number } | null {
+  const match = text.trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  if (!match) return null;
+  const lat = Number(match[1]);
+  const lng = Number(match[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
 function HighlightMatch({ text, query }: { text: string; query: string }) {
   const q = query.trim();
   if (!q) return <>{text}</>;
@@ -577,6 +586,15 @@ export function PlaceSearchInput({
         setOpen(false);
         setLoadingPredictions(false);
         setEmptyMessage(null);
+        return;
+      }
+      if (parseLatLng(trimmed)) {
+        setPredictions([]);
+        setLoadingPredictions(false);
+        setHighlight(-1);
+        setEmptyMessage("Press Enter to place the pin at these coordinates");
+        positionMenu();
+        setOpen(true);
         return;
       }
 
@@ -973,6 +991,15 @@ export function PlaceSearchInput({
 
   function onEnterOrSearch() {
     ensureMapsLoaded();
+    // Pasted coordinates place the pin exactly, with no geocoding.
+    const coords = parseLatLng(query);
+    if (coords) {
+      justSelectedRef.current = true;
+      if (debounceRef.current) window.clearTimeout(debounceRef.current);
+      closeMenu();
+      emitPlace({ latitude: coords.lat, longitude: coords.lng, label: query.trim() });
+      return;
+    }
     if (highlight >= 0 && predictions[highlight]) {
       void selectPrediction(predictions[highlight]!);
       return;
