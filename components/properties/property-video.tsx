@@ -68,6 +68,8 @@ export function PropertyVideoSlide({ youtubeVideoId }: { youtubeVideoId: string 
             <img
               src={getThumbnailUrl(youtubeVideoId)}
               alt=""
+              loading="lazy"
+              decoding="async"
               className="absolute inset-0 h-full w-full object-cover"
               onError={() => setThumbFailed(true)}
             />

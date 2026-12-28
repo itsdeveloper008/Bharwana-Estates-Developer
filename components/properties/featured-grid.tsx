@@ -129,7 +129,7 @@ export function FeaturedGrid({
     <div className="min-h-[28rem]">
       <div key={category} className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {featured.map((property, index) => (
-          <PropertyCard key={property.id} property={property} priority={index < 2} />
+          <PropertyCard key={property.id} property={property} />
         ))}
       </div>
     </div>

@@ -174,7 +174,7 @@ function DealerDashboard() {
                   {property.images[0] ? (
                     property.images[0].startsWith("data:") || property.images[0].startsWith("blob:") ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={property.images[0]} alt="" className="h-full w-full object-cover" />
+                      <img src={property.images[0]} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                     ) : (
                       <Image
                         src={property.images[0]}

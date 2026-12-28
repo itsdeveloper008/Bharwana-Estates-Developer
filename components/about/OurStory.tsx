@@ -58,7 +58,6 @@ export function OurStory() {
             fill
             className="object-cover"
             sizes="(max-width: 1024px) 100vw, 50vw"
-            priority
           />
         </motion.div>
       </div>

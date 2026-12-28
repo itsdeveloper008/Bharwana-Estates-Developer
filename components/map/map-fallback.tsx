@@ -30,7 +30,7 @@ export function MapPreviewCard({
         <Link href={href} className="absolute inset-0 block" aria-label={`View ${property.title}`}>
           {image.startsWith("data:") || image.startsWith("blob:") ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt={property.title} className="h-full w-full object-cover" />
+            <img src={image} alt={property.title} loading="lazy" decoding="async" className="h-full w-full object-cover" />
           ) : image ? (
             <Image src={image} alt={property.title} fill className="object-cover" sizes="580px" />
           ) : (

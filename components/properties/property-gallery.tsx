@@ -35,6 +35,8 @@ function GalleryImage({
       <img
         src={src}
         alt={alt}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
         className={cn(fill ? "h-full w-full object-cover" : className)}
         onLoad={onLoad}
       />
@@ -277,6 +279,8 @@ export function PropertyGallery({
                 <img
                   src={getThumbnailUrl(youtubeVideoId)}
                   alt=""
+                  loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
                 <span className="absolute inset-0 flex items-center justify-center bg-forest/30">

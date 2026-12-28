@@ -268,7 +268,7 @@ export default function AdminFeaturedPage() {
                       {cover ? (
                         cover.startsWith("data:") || cover.startsWith("blob:") ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={cover} alt="" className="h-full w-full object-cover" />
+                          <img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         ) : (
                           <Image src={cover} alt="" fill className="object-cover" sizes="96px" />
                         )
@@ -368,7 +368,7 @@ export default function AdminFeaturedPage() {
                       {cover ? (
                         cover.startsWith("data:") || cover.startsWith("blob:") ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={cover} alt="" className="h-full w-full object-cover" />
+                          <img src={cover} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                         ) : (
                           <Image src={cover} alt="" fill className="object-cover" sizes="64px" />
                         )
